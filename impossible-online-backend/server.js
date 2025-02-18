@@ -10,8 +10,11 @@ const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     origin: "*",
+    methods: ["GET", "POST"],
   },
 });
+
+let players = [];
 
 const PORT = process.env.PORT || 5000;
 
@@ -30,8 +33,18 @@ app.use(express.json());
 io.on("connection", (socket) => {
   console.log(`Player is connected. ID = ${socket.id}`);
 
+  players.push({ id: socket.id, name: `Player_${players.length + 1}` });
+
+  io.emit("updatePlayers", players);
+
   socket.on("disconnect", () => {
     console.log(`Player Disconnected - ID: ${socket.id}`);
+
+    players = players.filter((player) => player.id !== socket.id);
+
+    io.emit("updatePlayers", players);
+
+    console.log(players);
   });
 });
 
