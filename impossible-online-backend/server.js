@@ -3,8 +3,9 @@ const http = require("http");
 const { Server } = require("socket.io");
 const cors = require("cors");
 require("dotenv").config();
-
+const path = require("path");
 const pool = require("./db");
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -50,7 +51,7 @@ io.on("connection", (socket) => {
 
     if (players.length > 1 && players.every((player) => player.ready)) {
       io.emit("gameStart");
-      console.log("App players ready! Game starting...");
+      console.log("All players ready! Game starting...");
     }
   });
 
@@ -63,6 +64,13 @@ io.on("connection", (socket) => {
 
     console.log(players);
   });
+});
+
+// ✅ Serve React frontend (Add this BELOW all routes but BEFORE server.listen)
+app.use(express.static(path.join(__dirname, "../frontend/build")));
+
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/build", "index.html"));
 });
 
 server.listen(PORT, () => console.log(`Server is running on PORT: ${PORT}`));
