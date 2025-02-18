@@ -33,9 +33,26 @@ app.use(express.json());
 io.on("connection", (socket) => {
   console.log(`Player is connected. ID = ${socket.id}`);
 
-  players.push({ id: socket.id, name: `Player_${players.length + 1}` });
+  players.push({
+    id: socket.id,
+    name: `Player_${players.length + 1}`,
+    ready: false,
+  });
 
   io.emit("updatePlayers", players);
+
+  socket.on("playerReady", () => {
+    players = players.map((player) =>
+      player.id === socket.id ? { ...player, ready: true } : player
+    );
+
+    io.emit("updatePlayers", players);
+
+    if (players.length > 1 && players.every((player) => player.ready)) {
+      io.emit("gameStart");
+      console.log("App players ready! Game starting...");
+    }
+  });
 
   socket.on("disconnect", () => {
     console.log(`Player Disconnected - ID: ${socket.id}`);
