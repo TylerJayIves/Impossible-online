@@ -49,8 +49,8 @@ function App() {
       setSelectedAnswer(answer);
       console.log(`📌 Player selected: ${answer}`);
 
-      // Send answer to the backend (future implementation)
-      socket.emit("submitAnswer", { playerName: name, answer });
+      // ✅ Send answer to the backend
+      socket.emit("submitAnswer", { playerId: socket.id, answer });
     }
   };
 
