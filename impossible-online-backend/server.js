@@ -4,7 +4,7 @@ const { Server } = require("socket.io");
 const cors = require("cors");
 require("dotenv").config();
 const path = require("path");
-const pool = require("./db");
+const { pool, getRandomQuestion } = require("./db"); // ✅ Import database functions
 
 const app = express();
 const server = http.createServer(app);
@@ -47,7 +47,7 @@ io.on("connection", (socket) => {
   });
 
   // ✅ Handle player ready-up
-  socket.on("playerReady", () => {
+  socket.on("playerReady", async () => {
     players = players.map((player) =>
       player.id === socket.id ? { ...player, ready: true } : player
     );
@@ -57,9 +57,17 @@ io.on("connection", (socket) => {
     console.log(`✅ Player Ready: ${socket.id}`);
     console.log("📋 Updated Players List:", JSON.stringify(players, null, 2));
 
+    // ✅ Check if all players are ready and start the game
     if (players.length > 1 && players.every((player) => player.ready)) {
-      io.emit("gameStart");
-      console.log("🚀 All players ready! Game starting...");
+      console.log("🚀 All players ready! Fetching a question...");
+
+      const question = await getRandomQuestion();
+      if (question) {
+        io.emit("gameStart", question);
+        console.log("📋 Question sent:", question);
+      } else {
+        console.log("❌ No question found in the database!");
+      }
     }
   });
 
