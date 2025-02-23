@@ -4,7 +4,7 @@ const { Server } = require("socket.io");
 const cors = require("cors");
 require("dotenv").config();
 const path = require("path");
-const { pool, getRandomQuestion } = require("./db"); // ✅ Import database functions
+const { pool, getRandomQuestion } = require("./db");
 
 const app = express();
 const server = http.createServer(app);
@@ -16,18 +16,10 @@ const io = new Server(server, {
 });
 
 let players = [];
-let currentQuestion = null; // ✅ Store current question
+let currentQuestion = null;
+const QUESTION_DELAY = 5000; // ⏳ 5-second delay before next question
 
 const PORT = process.env.PORT || 5000;
-
-app.get("/test-db", async (req, res) => {
-  try {
-    const result = await pool.query("SELECT NOW()");
-    res.json({ success: true, time: result.rows[0] });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
 
 app.use(cors());
 app.use(express.json());
@@ -44,7 +36,8 @@ io.on("connection", (socket) => {
       name,
       ready: false,
       answer: null,
-      eliminated: false,
+      points: 0,
+      skipped: false,
     });
 
     io.emit("updatePlayers", players);
@@ -59,21 +52,10 @@ io.on("connection", (socket) => {
 
     io.emit("updatePlayers", players);
 
-    // ✅ Start the game when all players are ready
+    // ✅ Start game if all players are ready
     if (players.length > 1 && players.every((player) => player.ready)) {
       console.log("🚀 All players ready! Fetching first question...");
-
-      try {
-        currentQuestion = await getRandomQuestion();
-        if (currentQuestion) {
-          io.emit("newQuestion", currentQuestion);
-          console.log("📋 First Question sent:", currentQuestion);
-        } else {
-          console.error("❌ No question retrieved!");
-        }
-      } catch (error) {
-        console.error("❌ Error fetching question:", error);
-      }
+      sendNewQuestion();
     }
   });
 
@@ -81,75 +63,100 @@ io.on("connection", (socket) => {
   socket.on("submitAnswer", ({ playerId, answer }) => {
     console.log(`📩 Answer received from ${playerId}: ${answer}`);
 
-    players = players.map((player) =>
-      player.id === playerId ? { ...player, answer } : player
-    );
+    players = players.map((player) => {
+      if (player.id === playerId) {
+        // Prevent answering if skipped
+        if (player.skipped) {
+          console.log(`⏭ Player ${player.name} is skipping this round.`);
+          return { ...player, skipped: false }; // Reset skipping status after skipping one round
+        }
+        return { ...player, answer };
+      }
+      return player;
+    });
 
     console.log("📋 Updated Players with Answers:", players);
 
-    // ✅ Check if all players have answered
-    if (players.every((player) => player.answer !== null)) {
-      console.log("✅ All players have submitted their answers. Processing...");
-
-      if (!currentQuestion) {
-        console.error("❌ No active question! Skipping processing.");
-        return;
-      }
-
-      const { impossible_answer } = currentQuestion;
-
-      // ✅ Process answers and apply elimination logic
-      players = players.map((player) => ({
-        ...player,
-        eliminated: player.answer === impossible_answer,
-      }));
-
+    // ✅ Check if all non-skipped players have answered
+    const activePlayers = players.filter((p) => !p.skipped);
+    if (activePlayers.every((player) => player.answer !== null)) {
       console.log(
-        "🚨 Players Eliminated:",
-        players.filter((p) => p.eliminated)
+        "✅ All active players have submitted answers. Processing results..."
       );
 
-      io.emit("roundResults", players);
-
-      // ✅ Check if only one player remains
-      const remainingPlayers = players.filter((player) => !player.eliminated);
-      if (remainingPlayers.length === 1) {
-        io.emit("gameOver", { winner: remainingPlayers[0] });
-        console.log(`🏆 Game Over! Winner: ${remainingPlayers[0].name}`);
-        return;
-      }
-
-      // ✅ Reset answers for the next round
-      players = players.map((player) => ({ ...player, answer: null }));
-
-      setTimeout(async () => {
-        try {
-          currentQuestion = await getRandomQuestion();
-          if (currentQuestion) {
-            io.emit("newQuestion", currentQuestion);
-            console.log("📋 Next Question sent:", currentQuestion);
-          } else {
-            console.log("❌ No more questions available.");
-          }
-        } catch (error) {
-          console.error("❌ Error fetching next question:", error);
-        }
-      }, 3000);
+      processAnswers();
     }
   });
 
   // ✅ Handle player disconnecting
   socket.on("disconnect", () => {
     console.log(`🔴 Player Disconnected - ID: ${socket.id}`);
-
     players = players.filter((player) => player.id !== socket.id);
     io.emit("updatePlayers", players);
   });
 });
 
+// ✅ Function to send a new question
+async function sendNewQuestion() {
+  try {
+    currentQuestion = await getRandomQuestion();
+    if (currentQuestion) {
+      console.log("📋 New Question sent:", currentQuestion);
+      players = players.map((player) => ({ ...player, answer: null })); // ✅ Reset answers before sending a new question
+      io.emit("newQuestion", currentQuestion);
+    } else {
+      console.log("❌ No more questions available.");
+    }
+  } catch (error) {
+    console.error("❌ Error fetching new question:", error);
+  }
+}
+
+// ✅ Function to process answers
+function processAnswers() {
+  if (!currentQuestion) {
+    console.error("❌ No active question! Skipping processing.");
+    return;
+  }
+
+  const { impossible_answer, correct_answer } = currentQuestion;
+
+  // ✅ Process player answers
+  players = players.map((player) => {
+    if (player.answer === impossible_answer) {
+      console.log(`🚨 Player ${player.name} chose an IMPOSSIBLE answer!`);
+      return {
+        ...player,
+        points: player.points - 10, // ✅ Deduct 10 points
+        skipped: true, // ✅ Skip next round
+      };
+    } else if (player.answer === correct_answer) {
+      return {
+        ...player,
+        points: player.points + 10, // ✅ Add points for correct answers
+      };
+    }
+    return player; // Wrong but not impossible answers get no points
+  });
+
+  console.log("📊 Updated Player Scores:", players);
+  io.emit("roundResults", players);
+
+  // ✅ Countdown before the next question
+  let countdown = QUESTION_DELAY / 1000;
+  const countdownInterval = setInterval(() => {
+    io.emit("countdown", { timeLeft: countdown });
+    console.log(`⏳ Next question in: ${countdown} seconds`);
+    countdown -= 1;
+    if (countdown <= 0) clearInterval(countdownInterval);
+  }, 1000);
+
+  // ✅ Send next question after countdown
+  setTimeout(sendNewQuestion, QUESTION_DELAY);
+}
+
 // ✅ Serve React frontend
 app.use(express.static(path.join(__dirname, "../frontend/build")));
-
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/build", "index.html"));
 });
