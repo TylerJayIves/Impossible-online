@@ -28,7 +28,9 @@ function App() {
       const currentPlayer = playersList.find((p) => p.id === socket.id);
       if (currentPlayer && selectedAnswer) {
         if (currentPlayer.skipped) {
-          setAnswerFeedback("❌ You picked an IMPOSSIBLE answer! -10 Points");
+          setAnswerFeedback(
+            "❌ You picked an IMPOSSIBLE answer! -10 Points and blocked from the next question!"
+          );
         } else if (question?.correct_answer === selectedAnswer) {
           setAnswerFeedback("✅ Correct! +10 Points");
         } else {
