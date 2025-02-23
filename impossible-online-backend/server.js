@@ -16,6 +16,7 @@ const io = new Server(server, {
 });
 
 let players = [];
+let currentQuestion = null; // ✅ Store current question
 
 const PORT = process.env.PORT || 5000;
 
@@ -30,11 +31,14 @@ app.get("/test-db", async (req, res) => {
 
 app.use(cors());
 app.use(express.json());
+
 io.on("connection", (socket) => {
   console.log(`🔵 Player connected. ID = ${socket.id}`);
 
+  // ✅ Handle player joining
   socket.on("joinGame", (name) => {
     if (!name.trim()) return;
+
     players.push({
       id: socket.id,
       name,
@@ -42,10 +46,12 @@ io.on("connection", (socket) => {
       answer: null,
       eliminated: false,
     });
+
     io.emit("updatePlayers", players);
     console.log(`🟢 Player joined: ${name} (ID: ${socket.id})`);
   });
 
+  // ✅ Handle player ready-up
   socket.on("playerReady", async () => {
     players = players.map((player) =>
       player.id === socket.id ? { ...player, ready: true } : player
@@ -53,12 +59,20 @@ io.on("connection", (socket) => {
 
     io.emit("updatePlayers", players);
 
+    // ✅ Start the game when all players are ready
     if (players.length > 1 && players.every((player) => player.ready)) {
-      console.log("🚀 All players ready! Fetching a question...");
-      const question = await getRandomQuestion();
-      if (question) {
-        io.emit("gameStart", question);
-        console.log("📋 Question sent:", question);
+      console.log("🚀 All players ready! Fetching first question...");
+
+      try {
+        currentQuestion = await getRandomQuestion();
+        if (currentQuestion) {
+          io.emit("newQuestion", currentQuestion);
+          console.log("📋 First Question sent:", currentQuestion);
+        } else {
+          console.error("❌ No question retrieved!");
+        }
+      } catch (error) {
+        console.error("❌ Error fetching question:", error);
       }
     }
   });
@@ -75,18 +89,19 @@ io.on("connection", (socket) => {
 
     // ✅ Check if all players have answered
     if (players.every((player) => player.answer !== null)) {
-      console.log(
-        "✅ All players have submitted their answers. Processing results..."
-      );
+      console.log("✅ All players have submitted their answers. Processing...");
 
-      // ✅ Get the correct question for reference
-      const currentQuestion = getRandomQuestion(); // Ensure this is the current question
-      const impossibleAnswer = currentQuestion.impossible_answer;
+      if (!currentQuestion) {
+        console.error("❌ No active question! Skipping processing.");
+        return;
+      }
 
-      // ✅ Mark players who selected the "Impossible" answer as eliminated
+      const { impossible_answer } = currentQuestion;
+
+      // ✅ Process answers and apply elimination logic
       players = players.map((player) => ({
         ...player,
-        eliminated: player.answer === impossibleAnswer,
+        eliminated: player.answer === impossible_answer,
       }));
 
       console.log(
@@ -94,7 +109,6 @@ io.on("connection", (socket) => {
         players.filter((p) => p.eliminated)
       );
 
-      // ✅ Send updated player status to clients
       io.emit("roundResults", players);
 
       // ✅ Check if only one player remains
@@ -102,12 +116,32 @@ io.on("connection", (socket) => {
       if (remainingPlayers.length === 1) {
         io.emit("gameOver", { winner: remainingPlayers[0] });
         console.log(`🏆 Game Over! Winner: ${remainingPlayers[0].name}`);
+        return;
       }
+
+      // ✅ Reset answers for the next round
+      players = players.map((player) => ({ ...player, answer: null }));
+
+      setTimeout(async () => {
+        try {
+          currentQuestion = await getRandomQuestion();
+          if (currentQuestion) {
+            io.emit("newQuestion", currentQuestion);
+            console.log("📋 Next Question sent:", currentQuestion);
+          } else {
+            console.log("❌ No more questions available.");
+          }
+        } catch (error) {
+          console.error("❌ Error fetching next question:", error);
+        }
+      }, 3000);
     }
   });
 
+  // ✅ Handle player disconnecting
   socket.on("disconnect", () => {
     console.log(`🔴 Player Disconnected - ID: ${socket.id}`);
+
     players = players.filter((player) => player.id !== socket.id);
     io.emit("updatePlayers", players);
   });

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import io from "socket.io-client";
-import "./output.css"; // ✅ Tailwind CSS styles
 
 const socket = io("http://localhost:5000"); // Connect to backend
 
@@ -18,16 +17,17 @@ function App() {
       setPlayers(playersList);
     });
 
-    socket.on("gameStart", (questionData) => {
+    // ✅ FIX: Listen for "newQuestion" instead of "gameStart"
+    socket.on("newQuestion", (questionData) => {
+      console.log("🚀 New Question Received:", questionData);
       setQuestion(questionData);
       setGameStarted(true);
-      setSelectedAnswer(null); // Reset selected answer when a new question comes
-      console.log("🚀 Game started! Question received:", questionData);
+      setSelectedAnswer(null); // Reset previous selection
     });
 
     return () => {
       socket.off("updatePlayers");
-      socket.off("gameStart");
+      socket.off("newQuestion");
     };
   }, []);
 
@@ -56,7 +56,7 @@ function App() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-r from-blue-500 to-purple-600 text-white p-6">
-      <h1 className="text-6xl font-bold mb-6 text-red-900 ">
+      <h1 className="text-6xl font-bold mb-6 text-red-900">
         Impossible Online
       </h1>
 
@@ -67,7 +67,7 @@ function App() {
             placeholder="Enter your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-4 py-2 mb-4 border rounded-md text-lg focus:outline-none focus:ring-2 "
+            className="w-full px-4 py-2 mb-4 border-red-700 border-2 rounded-md text-lg focus:outline-none focus:ring-2"
           />
           <button
             onClick={joinGame}
@@ -79,11 +79,11 @@ function App() {
       ) : !gameStarted ? (
         <div className="w-full max-w-md bg-white p-6 rounded-lg shadow-lg text-black">
           <h2 className="text-2xl font-semibold mb-4 text-center">Players:</h2>
-          <ul className="space-y-3 ">
+          <ul className="space-y-3">
             {players.map((player) => (
               <li
                 key={player.id}
-                className={`flex items-center justify-center p-2 rounded-4xl text-2xl font-semibold shadow-md ${
+                className={`flex items-center justify-center p-2 rounded-xl text-2xl font-semibold shadow-md ${
                   player.ready
                     ? "bg-green-500 text-white"
                     : "bg-gray-300 text-black"
@@ -109,27 +109,28 @@ function App() {
             {question?.question_text}
           </h2>
           <div className="space-y-3">
-            {[
-              ...question.wrong_answers,
-              question.correct_answer,
-              question.impossible_answer,
-            ]
-              .sort(() => Math.random() - 0.5) // Shuffle answers
-              .map((answer, index) => (
-                <button
-                  key={index}
-                  onClick={() => selectAnswer(answer)}
-                  disabled={selectedAnswer !== null} // Disable once selected
-                  className={`w-full text-lg font-semibold py-3 px-6 rounded-lg transition duration-300 text-center
+            {question &&
+              [
+                ...question.wrong_answers,
+                question.correct_answer,
+                question.impossible_answer,
+              ]
+                .sort(() => Math.random() - 0.5) // Shuffle answers
+                .map((answer, index) => (
+                  <button
+                    key={index}
+                    onClick={() => selectAnswer(answer)}
+                    disabled={selectedAnswer !== null} // Disable once selected
+                    className={`w-full text-lg font-semibold py-3 px-6 rounded-lg transition duration-300 text-center
                     ${
                       selectedAnswer === answer
                         ? "bg-blue-500 text-white border-2 border-blue-700"
                         : "bg-gray-200 hover:bg-gray-300 text-black"
                     }`}
-                >
-                  {answer}
-                </button>
-              ))}
+                  >
+                    {answer}
+                  </button>
+                ))}
           </div>
 
           {/* ✅ Show confirmation if an answer was selected */}
