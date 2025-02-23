@@ -95,14 +95,19 @@ io.on("connection", (socket) => {
     io.emit("updatePlayers", players);
   });
 });
-
-// ✅ Function to send a new question
 async function sendNewQuestion() {
   try {
     currentQuestion = await getRandomQuestion();
     if (currentQuestion) {
       console.log("📋 New Question sent:", currentQuestion);
-      players = players.map((player) => ({ ...player, answer: null })); // ✅ Reset answers before sending a new question
+
+      // ✅ Reset answers but KEEP players blocked if they were skipped in the last round
+      players = players.map((player) => ({
+        ...player,
+        answer: null,
+        skipped: player.skipped, // ✅ Maintain skipped status for one round
+      }));
+
       io.emit("newQuestion", currentQuestion);
     } else {
       console.log("❌ No more questions available.");
@@ -112,7 +117,6 @@ async function sendNewQuestion() {
   }
 }
 
-// ✅ Function to process answers
 function processAnswers() {
   if (!currentQuestion) {
     console.error("❌ No active question! Skipping processing.");
@@ -128,7 +132,7 @@ function processAnswers() {
       return {
         ...player,
         points: player.points - 10, // ✅ Deduct 10 points
-        skipped: true, // ✅ Skip next round
+        skipped: true, // ✅ Block player from next round
       };
     } else if (player.answer === correct_answer) {
       return {
@@ -140,6 +144,9 @@ function processAnswers() {
   });
 
   console.log("📊 Updated Player Scores:", players);
+
+  // ✅ Emit `updatePlayers` to reflect updated scores & skipped status
+  io.emit("updatePlayers", players);
   io.emit("roundResults", players);
 
   // ✅ Countdown before the next question
@@ -152,7 +159,7 @@ function processAnswers() {
   }, 1000);
 
   // ✅ Send next question after countdown
-  setTimeout(sendNewQuestion, QUESTION_DELAY);
+  setTimeout(sendNewQuestion, QUESTION_DELAY + 1000);
 }
 
 // ✅ Serve React frontend

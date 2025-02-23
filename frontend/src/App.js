@@ -11,25 +11,52 @@ function App() {
   const [gameStarted, setGameStarted] = useState(false);
   const [question, setQuestion] = useState(null);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [countdown, setCountdown] = useState(null);
+  const [blocked, setBlocked] = useState(false);
+  const [answerFeedback, setAnswerFeedback] = useState(null);
 
   useEffect(() => {
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
+      const currentPlayer = playersList.find((p) => p.id === socket.id);
+      setBlocked(currentPlayer?.skipped || false);
     });
 
-    // ✅ FIX: Listen for "newQuestion" instead of "gameStart"
+    socket.on("roundResults", (playersList) => {
+      setPlayers(playersList);
+
+      const currentPlayer = playersList.find((p) => p.id === socket.id);
+      if (currentPlayer && selectedAnswer) {
+        if (currentPlayer.skipped) {
+          setAnswerFeedback("❌ You picked an IMPOSSIBLE answer! -10 Points");
+        } else if (question?.correct_answer === selectedAnswer) {
+          setAnswerFeedback("✅ Correct! +10 Points");
+        } else {
+          setAnswerFeedback("⚠ Wrong Answer! No Points");
+        }
+      }
+    });
+
     socket.on("newQuestion", (questionData) => {
       console.log("🚀 New Question Received:", questionData);
       setQuestion(questionData);
       setGameStarted(true);
-      setSelectedAnswer(null); // Reset previous selection
+      setSelectedAnswer(null);
+      setCountdown(null);
+      setAnswerFeedback(null);
+    });
+
+    socket.on("countdown", ({ timeLeft }) => {
+      setCountdown(timeLeft);
     });
 
     return () => {
       socket.off("updatePlayers");
+      socket.off("roundResults");
       socket.off("newQuestion");
+      socket.off("countdown");
     };
-  }, []);
+  }, [selectedAnswer, question]);
 
   const joinGame = () => {
     if (name.trim()) {
@@ -43,13 +70,9 @@ function App() {
     setReady(true);
   };
 
-  // ✅ Handle answer selection
   const selectAnswer = (answer) => {
-    if (!selectedAnswer) {
+    if (!selectedAnswer && !blocked) {
       setSelectedAnswer(answer);
-      console.log(`📌 Player selected: ${answer}`);
-
-      // ✅ Send answer to the backend
       socket.emit("submitAnswer", { playerId: socket.id, answer });
     }
   };
@@ -83,13 +106,15 @@ function App() {
             {players.map((player) => (
               <li
                 key={player.id}
-                className={`flex items-center justify-center p-2 rounded-xl text-2xl font-semibold shadow-md ${
+                className={`flex items-center justify-between p-2 rounded-xl text-2xl font-semibold shadow-md ${
                   player.ready
                     ? "bg-green-500 text-white"
                     : "bg-gray-300 text-black"
                 } transition duration-300 m-4 bg-blue-200 border-2 border-black`}
               >
-                {player.name} {player.ready ? "✅" : ""}
+                <span>{player.name}</span>
+                <span className="text-lg font-bold">{player.points} pts</span>
+                {player.ready && "✅"}
               </li>
             ))}
           </ul>
@@ -103,43 +128,78 @@ function App() {
           )}
         </div>
       ) : (
-        // ✅ Game Screen: Show Question and Answers
-        <div className="w-full max-w-lg bg-white p-6 rounded-lg shadow-lg text-black">
-          <h2 className="text-2xl font-bold mb-6 text-center">
-            {question?.question_text}
-          </h2>
-          <div className="space-y-3">
-            {question &&
-              [
-                ...question.wrong_answers,
-                question.correct_answer,
-                question.impossible_answer,
-              ]
-                .sort(() => Math.random() - 0.5) // Shuffle answers
-                .map((answer, index) => (
-                  <button
-                    key={index}
-                    onClick={() => selectAnswer(answer)}
-                    disabled={selectedAnswer !== null} // Disable once selected
-                    className={`w-full text-lg font-semibold py-3 px-6 rounded-lg transition duration-300 text-center
-                    ${
-                      selectedAnswer === answer
-                        ? "bg-blue-500 text-white border-2 border-blue-700"
-                        : "bg-gray-200 hover:bg-gray-300 text-black"
-                    }`}
-                  >
-                    {answer}
-                  </button>
-                ))}
-          </div>
+        <div className="w-full max-w-4xl bg-white p-6 rounded-lg shadow-lg text-black">
+          <div className="flex justify-between">
+            {/* ✅ Leaderboard */}
+            <div className="w-1/3 p-4 bg-gray-100 rounded-lg shadow-md">
+              <h3 className="text-xl font-bold text-center mb-3">
+                🏆 Leaderboard
+              </h3>
+              <ul className="space-y-2">
+                {players
+                  .sort((a, b) => b.points - a.points)
+                  .map((player, index) => (
+                    <li
+                      key={player.id}
+                      className={`flex justify-between p-2 rounded-md font-semibold ${
+                        index === 0 ? "bg-yellow-300 text-black" : "bg-gray-200"
+                      }`}
+                    >
+                      <span>{player.name}</span>
+                      <span>{player.points} pts</span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
 
-          {/* ✅ Show confirmation if an answer was selected */}
-          {selectedAnswer && (
-            <p className="text-center mt-4 text-lg font-semibold">
-              ✅ You selected:{" "}
-              <span className="text-blue-600">{selectedAnswer}</span>
-            </p>
-          )}
+            {/* ✅ Game Section */}
+            <div className="w-2/3 p-4">
+              {countdown !== null ? (
+                <h2 className="text-2xl font-bold mb-6 text-center text-red-600">
+                  ⏳ Next question in: {countdown} seconds...
+                </h2>
+              ) : blocked ? (
+                <p className="text-center text-red-600 font-bold text-xl">
+                  🚫 You are blocked from answering this round!
+                </p>
+              ) : (
+                <>
+                  <h2 className="text-2xl font-bold mb-6 text-center">
+                    {question?.question_text}
+                  </h2>
+                  <div className="space-y-3">
+                    {question &&
+                      [
+                        ...question.wrong_answers,
+                        question.correct_answer,
+                        question.impossible_answer,
+                      ]
+                        .sort(() => Math.random() - 0.5)
+                        .map((answer, index) => (
+                          <button
+                            key={index}
+                            onClick={() => selectAnswer(answer)}
+                            disabled={selectedAnswer !== null}
+                            className={`w-full text-lg font-semibold py-3 px-6 rounded-lg transition duration-300 text-center
+                              ${
+                                selectedAnswer === answer
+                                  ? "bg-blue-500 text-white border-2 border-blue-700"
+                                  : "bg-gray-200 hover:bg-gray-300 text-black"
+                              }`}
+                          >
+                            {answer}
+                          </button>
+                        ))}
+                  </div>
+                </>
+              )}
+              {selectedAnswer && (
+                <p className="text-center mt-4 text-lg font-semibold">
+                  {answerFeedback}
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>
