@@ -38,6 +38,7 @@ io.on("connection", (socket) => {
       answer: null,
       points: 0,
       skipped: false,
+      skippedRounds: 0,
     });
 
     io.emit("updatePlayers", players);
@@ -65,10 +66,9 @@ io.on("connection", (socket) => {
 
     players = players.map((player) => {
       if (player.id === playerId) {
-        // Prevent answering if skipped
         if (player.skipped) {
           console.log(`⏭ Player ${player.name} is skipping this round.`);
-          return { ...player, skipped: false }; // Reset skipping status after skipping one round
+          return player; // ✅ Keep skipped status unchanged
         }
         return { ...player, answer };
       }
@@ -77,13 +77,15 @@ io.on("connection", (socket) => {
 
     console.log("📋 Updated Players with Answers:", players);
 
-    // ✅ Check if all non-skipped players have answered
+    // ✅ Check if all **active (not skipped)** players have answered
     const activePlayers = players.filter((p) => !p.skipped);
-    if (activePlayers.every((player) => player.answer !== null)) {
+    if (
+      activePlayers.length === 0 || // ✅ If all players are blocked, proceed anyway
+      activePlayers.every((player) => player.answer !== null)
+    ) {
       console.log(
         "✅ All active players have submitted answers. Processing results..."
       );
-
       processAnswers();
     }
   });
@@ -99,15 +101,32 @@ async function sendNewQuestion() {
   try {
     currentQuestion = await getRandomQuestion();
     if (currentQuestion) {
+      console.log("📋 Preparing next question...");
+
+      // ✅ First, update player states (UNBLOCK before sending the question)
+      players = players.map((player) => {
+        if (player.skipped && player.skippedRounds >= 1) {
+          console.log(`🔓 Player ${player.name} is now unblocked.`);
+          return {
+            ...player,
+            skipped: false, // ✅ Unblock player
+            skippedRounds: 0, // ✅ Reset skipped round counter
+            answer: null, // ✅ Ensure they can answer the next question
+          };
+        }
+
+        return {
+          ...player,
+          answer: null, // ✅ Reset answer for all players
+          skippedRounds: player.skipped ? player.skippedRounds + 1 : 0, // ✅ Increment after skipping
+        };
+      });
+
+      // ✅ Emit `updatePlayers` so the frontend knows who is unblocked BEFORE the new question
+      io.emit("updatePlayers", players);
+
+      // ✅ Now send the new question
       console.log("📋 New Question sent:", currentQuestion);
-
-      // ✅ Reset answers but KEEP players blocked if they were skipped in the last round
-      players = players.map((player) => ({
-        ...player,
-        answer: null,
-        skipped: player.skipped, // ✅ Maintain skipped status for one round
-      }));
-
       io.emit("newQuestion", currentQuestion);
     } else {
       console.log("❌ No more questions available.");
@@ -125,19 +144,36 @@ function processAnswers() {
 
   const { impossible_answer, correct_answer } = currentQuestion;
 
+  // ✅ Count how many players picked the impossible answer
+  const playersWhoPickedImpossible = players.filter(
+    (player) => player.answer === impossible_answer
+  );
+
+  // ✅ If **ALL** players picked the impossible answer, no one gets blocked
+  const allPlayersPickedImpossible =
+    playersWhoPickedImpossible.length === players.length;
+
   // ✅ Process player answers
   players = players.map((player) => {
     if (player.answer === impossible_answer) {
       console.log(`🚨 Player ${player.name} chose an IMPOSSIBLE answer!`);
+
+      console.log(
+        "Did all players pick impossible?",
+        allPlayersPickedImpossible
+      );
+
       return {
         ...player,
         points: player.points - 10, // ✅ Deduct 10 points
-        skipped: true, // ✅ Block player from next round
+        skipped: allPlayersPickedImpossible ? false : true, // ✅ Block only if NOT everyone picked it
+        skippedRounds: player.skipped ? player.skippedRounds : 0, // ✅ Do NOT increment here!
       };
     } else if (player.answer === correct_answer) {
       return {
         ...player,
         points: player.points + 10, // ✅ Add points for correct answers
+        skippedRounds: 0, // ✅ Reset skipped rounds if they answer correctly
       };
     }
     return player; // Wrong but not impossible answers get no points
