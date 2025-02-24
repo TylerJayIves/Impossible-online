@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import io from "socket.io-client";
 
-const socket = io("http://localhost:5000"); // Connect to backend
+const socket = io("http://localhost:5000");
 
 function App() {
   const [name, setName] = useState("");
@@ -40,7 +40,6 @@ function App() {
     });
 
     socket.on("newQuestion", (questionData) => {
-      console.log("🚀 New Question Received:", questionData);
       setQuestion(questionData);
       setGameStarted(true);
       setSelectedAnswer(null);
@@ -80,42 +79,40 @@ function App() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-r from-green-300 to-red-300 text-white p-6">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900 text-white p-6">
       {!joined ? (
-        <div className="p-6 rounded-lg shadow-lg text-black w-1/3 bg-white border-8 border-red-900">
-          <div className="rounded-lg m-2">
-            <h1 className="text-4xl font-bold mb-6 text-red-900 drop-shadow-2xl text-center ">
-              Impossible Online
-            </h1>
-          </div>
+        <div className="p-6 rounded-lg shadow-lg text-black w-1/3 bg-gray-100 border-4 border-yellow-500">
+          <h1 className="text-4xl font-bold mb-6 text-yellow-700 text-center">
+            Impossible Online
+          </h1>
           <input
             type="text"
             placeholder="Enter your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-4 py-2 mb-4 border-red-700 border-2 rounded-md text-2xl focus:outline-none focus:ring-2 text-center"
+            className="w-full px-4 py-2 mb-4 border-2 border-gray-700 rounded-md text-xl text-center focus:ring-2 focus:ring-yellow-500"
           />
           <button
             onClick={joinGame}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-2xl py-2 px-4 rounded-lg transition duration-300"
+            className="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold text-xl py-2 px-4 rounded-lg transition duration-300"
           >
             Join Game
           </button>
         </div>
       ) : !gameStarted ? (
-        <div className="w-full max-w-md bg-white p-6 rounded-lg shadow-lg text-black border-red-900 border-8">
-          <h2 className="text-5xl font-bold mb-4 text-center text-blue-800">
+        <div className="w-full max-w-md bg-gray-100 p-6 rounded-lg shadow-lg text-black border-4 border-yellow-500">
+          <h2 className="text-3xl font-bold mb-4 text-center text-blue-800">
             Players
           </h2>
           <ul className="space-y-3">
             {players.map((player) => (
               <li
                 key={player.id}
-                className={`flex items-center justify-between p-2 rounded-xl text-2xl font-semibold shadow-md ${
+                className={`flex items-center justify-between p-3 rounded-lg text-xl font-semibold shadow-md ${
                   player.ready
                     ? "bg-green-500 text-white"
                     : "bg-gray-300 text-black"
-                } transition duration-300 m-4 bg-blue-200 border-2 border-black`}
+                } transition duration-300`}
               >
                 <span>{player.name}</span>
                 <span className="text-lg font-bold">{player.points} pts</span>
@@ -126,28 +123,34 @@ function App() {
           {!ready && (
             <button
               onClick={markReady}
-              className="w-full mt-2 bg-green-600 hover:bg-green-700 text-white text-center font-bold py-2 px-4 rounded-2xl transition duration-300"
+              className="w-full mt-4 bg-green-700 hover:bg-green-800 text-white font-bold py-2 px-4 rounded-lg transition duration-300"
             >
               I'm Ready!
             </button>
           )}
         </div>
       ) : (
-        <div className="w-full max-w-6xl bg-white p-2 rounded-lg shadow-lg text-black border-red-900 border-8">
+        <div className="w-full max-w-6xl bg-gray-100 p-4 rounded-lg shadow-lg text-black border-4 border-yellow-500">
           <div className="flex justify-between">
             {/* ✅ Leaderboard */}
-            <div className="w-1/3 p-4 bg-gray-100 rounded-lg shadow-md text-black border-2 border-black m-4">
-              <p className="text-2xl font-bold text-center mb-3">
+            <div className="w-1/3 p-4 bg-gray-200 rounded-lg shadow-md text-black border-2 border-black">
+              <h3 className="text-2xl font-bold text-center mb-3">
                 🏆 Leaderboard
-              </p>
+              </h3>
               <ul className="space-y-2">
                 {players
                   .sort((a, b) => b.points - a.points)
                   .map((player, index) => (
                     <li
                       key={player.id}
-                      className={`flex justify-between p-2 rounded-md border-2 text-xl border-black font-bold ${
-                        index === 0 ? "bg-orange-500 text-black" : "bg-gray-200"
+                      className={`flex justify-between p-3 rounded-md font-bold ${
+                        index === 0
+                          ? "bg-yellow-400 text-black"
+                          : index === 1
+                          ? "bg-gray-400"
+                          : index === 2
+                          ? "bg-orange-400"
+                          : "bg-gray-300"
                       }`}
                     >
                       <span>{player.name}</span>
@@ -158,7 +161,7 @@ function App() {
             </div>
 
             {/* ✅ Game Section */}
-            <div className="w-2/3 p-4 border-2 border-red-500 m-4">
+            <div className="w-2/3 p-4 border-2 border-gray-700">
               {countdown !== null ? (
                 <h2 className="text-2xl font-bold mb-6 text-center text-red-600">
                   ⏳ Next question in: {countdown} seconds...
@@ -172,7 +175,7 @@ function App() {
                   <h2 className="text-2xl font-bold mb-6 text-center">
                     {question?.question_text}
                   </h2>
-                  <div className="space-y-3 p-2">
+                  <div className="space-y-3">
                     {question &&
                       [
                         ...question.wrong_answers,
@@ -185,19 +188,13 @@ function App() {
                             key={index}
                             onClick={() => selectAnswer(answer)}
                             disabled={selectedAnswer !== null}
-                            className={`w-full text-lg font-bold py-3 px-6 rounded-lg transition duration-300 text-center bg-blue-800 text-white
-                              `}
+                            className="w-full text-lg font-bold py-3 px-6 rounded-lg bg-blue-700 hover:bg-blue-800 text-white transition duration-300"
                           >
                             {answer}
                           </button>
                         ))}
                   </div>
                 </>
-              )}
-              {selectedAnswer && (
-                <p className="text-center mt-4 text-lg font-semibold">
-                  {answerFeedback}
-                </p>
               )}
             </div>
           </div>
