@@ -130,10 +130,10 @@ function App() {
           )}
         </div>
       ) : (
-        <div className="w-full max-w-6xl bg-gray-100 p-4 rounded-lg shadow-lg text-black border-4 border-yellow-500">
+        <div className="w-full max-w-6xl bg-gray-300 p-4 rounded-lg shadow-lg text-black border-4 border-yellow-500">
           <div className="flex justify-between">
             {/* ✅ Leaderboard */}
-            <div className="w-1/3 p-4 bg-gray-200 rounded-lg shadow-md text-black border-2 border-black">
+            <div className="w-1/3 p-4 rounded-lg shadow-md text-black border-2 border-black bg-red-200">
               <h3 className="text-2xl font-bold text-center mb-3">
                 🏆 Leaderboard
               </h3>
@@ -161,13 +161,22 @@ function App() {
             </div>
 
             {/* ✅ Game Section */}
-            <div className="w-2/3 p-4 border-2 border-gray-700">
+            <div className="w-2/3 p-4 border-2 border-gray-700 bg-yellow-200 mx-4">
               {countdown !== null ? (
-                <h2 className="text-2xl font-bold mb-6 text-center text-red-600">
-                  ⏳ Next question in: {countdown} seconds...
-                </h2>
+                <>
+                  <h2 className="text-2xl font-bold mb-3 text-center text-red-600">
+                    ⏳ Next question in: {countdown} seconds...
+                  </h2>
+
+                  {/* ✅ Show answer feedback below countdown */}
+                  {answerFeedback && (
+                    <p className="text-xl font-semibold text-center text-white bg-gray-800 p-3 rounded-lg">
+                      {answerFeedback}
+                    </p>
+                  )}
+                </>
               ) : blocked ? (
-                <p className="text-center text-red-600 font-bold text-xl">
+                <p className="flex justify-center items-center text-center text-red-600 font-bold text-3xl h-full">
                   🚫 You are blocked from answering this round!
                 </p>
               ) : (
@@ -175,7 +184,17 @@ function App() {
                   <h2 className="text-2xl font-bold mb-6 text-center">
                     {question?.question_text}
                   </h2>
-                  <div className="space-y-3">
+
+                  {/* Show confirmation message when an answer is selected */}
+                  {selectedAnswer && (
+                    <p className="text-xl font-semibold text-center text-green-500 bg-gray-800 p-3 rounded-lg">
+                      ✅ You selected:{" "}
+                      <span className="font-bold">{selectedAnswer}</span>.
+                      Waiting for other players...
+                    </p>
+                  )}
+
+                  <div className="space-y-3  mt-4">
                     {question &&
                       [
                         ...question.wrong_answers,
@@ -188,7 +207,11 @@ function App() {
                             key={index}
                             onClick={() => selectAnswer(answer)}
                             disabled={selectedAnswer !== null}
-                            className="w-full text-lg font-bold py-3 px-6 rounded-lg bg-blue-700 hover:bg-blue-800 text-white transition duration-300"
+                            className={`w-full text-lg font-bold py-3 px-6 rounded-lg ${
+                              selectedAnswer === answer
+                                ? "bg-green-700"
+                                : "bg-blue-700 hover:bg-blue-800"
+                            } text-white transition duration-300`}
                           >
                             {answer}
                           </button>
