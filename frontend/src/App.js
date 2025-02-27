@@ -79,12 +79,12 @@ function App() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900 text-white p-6">
+    <div className="flex flex-col items-center justify-center min-h-screen  text-white p-6">
+      <h1 className="text-8xl font-bold mb-6 text-yellow-200 text-center">
+        Impossible Online
+      </h1>
       {!joined ? (
         <div className="p-6 rounded-lg shadow-lg text-black w-1/3 bg-gray-100 border-4 border-yellow-500">
-          <h1 className="text-4xl font-bold mb-6 text-yellow-700 text-center">
-            Impossible Online
-          </h1>
           <input
             type="text"
             placeholder="Enter your name"
