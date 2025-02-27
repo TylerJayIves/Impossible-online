@@ -9,6 +9,9 @@ body {
     "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background: url("https://i.ibb.co/Kcj5qytd/dd52517a-97b4-4b46-84d6-73d80404347a.webp")
+    no-repeat center center fixed;
+  background-size: cover;
 }
 
 code {
