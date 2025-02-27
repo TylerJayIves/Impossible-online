@@ -17,6 +17,9 @@ const io = new Server(server, {
 
 let players = [];
 let currentQuestion = null;
+let questionCount = 0;
+let currentRound = 1;
+
 const QUESTION_DELAY = 5000; // ⏳ 5-second delay before next question
 
 const PORT = process.env.PORT || 5000;
@@ -85,11 +88,42 @@ io.on("connection", (socket) => {
   });
 });
 
+/**
+ * Function to start Round 2 (The Grid Round)
+ */
+function startRound2() {
+  console.log("🏁 Round 1 complete! Moving to Round 2...");
+
+  // Reset question count and update round number
+  questionCount = 0;
+  currentRound = 2;
+
+  // Notify clients that the round is changing
+  io.emit("roundTransition", { nextRound: 2 });
+
+  // Wait a moment before starting the next round
+  setTimeout(() => {
+    sendNewQuestion();
+  }, 3000);
+}
 async function sendNewQuestion() {
+  // Check if we've reached the end of Round 1
+  if (currentRound === 1 && questionCount >= 15) {
+    startRound2();
+    return;
+  }
+
   try {
     currentQuestion = await getRandomQuestion();
     if (currentQuestion) {
-      console.log("📋 Preparing next question...");
+      questionCount++; // Increment question count
+      console.log(
+        `📋 Sending Question ${questionCount} for Round ${currentRound}`
+      );
+
+      io.emit("questionCount", { count: questionCount, round: currentRound });
+
+      // ✅ FIX: Unblock players who were blocked for one round
       players = players.map((player) => {
         if (player.skipped && player.skippedRounds >= 1) {
           console.log(`🔓 Player ${player.name} is now unblocked.`);
@@ -101,11 +135,9 @@ async function sendNewQuestion() {
           skippedRounds: player.skipped ? player.skippedRounds + 1 : 0,
         };
       });
+
       io.emit("updatePlayers", players);
-      console.log("📋 New Question sent:", currentQuestion);
       io.emit("newQuestion", currentQuestion);
-    } else {
-      console.log("❌ No more questions available.");
     }
   } catch (error) {
     console.error("❌ Error fetching new question:", error);
