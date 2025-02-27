@@ -14,6 +14,8 @@ function App() {
   const [countdown, setCountdown] = useState(null);
   const [blocked, setBlocked] = useState(false);
   const [answerFeedback, setAnswerFeedback] = useState(null);
+  const [round, setRound] = useState(1);
+  const [questionNumber, setQuestionNumber] = useState(0);
 
   useEffect(() => {
     socket.on("updatePlayers", (playersList) => {
@@ -51,11 +53,25 @@ function App() {
       setCountdown(timeLeft);
     });
 
+    // ✅ Listen for question count updates
+    socket.on("questionCount", ({ count, round }) => {
+      setQuestionNumber(count);
+      setRound(round);
+    });
+
+    // ✅ Handle round transition when Round 1 is over
+    socket.on("roundTransition", ({ nextRound }) => {
+      setRound(nextRound);
+      setQuestionNumber(0);
+    });
+
     return () => {
       socket.off("updatePlayers");
       socket.off("roundResults");
       socket.off("newQuestion");
       socket.off("countdown");
+      socket.off("questionCount");
+      socket.off("roundTransition");
     };
   }, [selectedAnswer, question]);
 
@@ -162,6 +178,12 @@ function App() {
 
             {/* ✅ Game Section */}
             <div className="w-2/3 p-4 border-2 border-gray-700 bg-yellow-200 mx-4">
+              <div className="text-center mb-4">
+                <h2 className="text-3xl font-bold text-blue-700">
+                  Round {round}: Question {questionNumber} / 15
+                </h2>
+              </div>
+
               {countdown !== null ? (
                 <>
                   <h2 className="text-2xl font-bold mb-3 text-center text-red-600">
