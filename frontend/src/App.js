@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import io from "socket.io-client";
-
+import GridRound from "./GridRound";
 const socket = io("http://localhost:5000");
 
 function App() {
@@ -63,6 +63,7 @@ function App() {
     socket.on("roundTransition", ({ nextRound }) => {
       setRound(nextRound);
       setQuestionNumber(0);
+      console.log(round);
     });
 
     return () => {
@@ -93,9 +94,8 @@ function App() {
       socket.emit("submitAnswer", { playerId: socket.id, answer });
     }
   };
-
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen  text-white p-6">
+    <div className="flex flex-col items-center justify-center min-h-screen text-white p-6">
       <h1 className="text-8xl font-bold mb-6 text-yellow-200 text-center">
         Impossible Online
       </h1>
@@ -148,7 +148,6 @@ function App() {
       ) : (
         <div className="w-full max-w-6xl bg-gray-300 p-4 rounded-lg shadow-lg text-black border-4 border-yellow-500">
           <div className="flex justify-between">
-            {/* ✅ Leaderboard */}
             <div className="w-1/3 p-4 rounded-lg shadow-md text-black border-2 border-black bg-red-200">
               <h3 className="text-2xl font-bold text-center mb-3">
                 🏆 Leaderboard
@@ -175,73 +174,78 @@ function App() {
                   ))}
               </ul>
             </div>
-
-            {/* ✅ Game Section */}
-            <div className="w-2/3 p-4 border-2 border-gray-700 bg-yellow-200 mx-4">
-              <div className="text-center mb-4">
-                <h2 className="text-3xl font-bold text-blue-700">
-                  Round {round}: Question {questionNumber} / 15
-                </h2>
+            {round === 2 && (
+              <div className="w-2/3 p-4 border-2 border-gray-700 bg-yellow-200 mx-4">
+                <div className="text-center mb-4">
+                  <h2 className="text-3xl font-bold text-blue-700">
+                    Grid round! Round {2}
+                  </h2>
+                  <GridRound></GridRound>
+                </div>
               </div>
-
-              {countdown !== null ? (
-                <>
-                  <h2 className="text-2xl font-bold mb-3 text-center text-red-600">
-                    ⏳ Next question in: {countdown} seconds...
+            )}
+            {round === 1 && (
+              <div className="w-2/3 p-4 border-2 border-gray-700 bg-yellow-200 mx-4">
+                <div className="text-center mb-4">
+                  <h2 className="text-3xl font-bold text-blue-700">
+                    Round {round}: Question {questionNumber} / 15
                   </h2>
+                </div>
 
-                  {/* ✅ Show answer feedback below countdown */}
-                  {answerFeedback && (
-                    <p className="text-xl font-semibold text-center text-white bg-gray-800 p-3 rounded-lg">
-                      {answerFeedback}
-                    </p>
-                  )}
-                </>
-              ) : blocked ? (
-                <p className="flex justify-center items-center text-center text-red-600 font-bold text-3xl h-full">
-                  🚫 You are blocked from answering this round!
-                </p>
-              ) : (
-                <>
-                  <h2 className="text-2xl font-bold mb-6 text-center">
-                    {question?.question_text}
-                  </h2>
-
-                  {/* Show confirmation message when an answer is selected */}
-                  {selectedAnswer && (
-                    <p className="text-xl font-semibold text-center text-green-500 bg-gray-800 p-3 rounded-lg">
-                      ✅ You selected:{" "}
-                      <span className="font-bold">{selectedAnswer}</span>.
-                      Waiting for other players...
-                    </p>
-                  )}
-
-                  <div className="space-y-3  mt-4">
-                    {question &&
-                      [
-                        ...question.wrong_answers,
-                        question.correct_answer,
-                        question.impossible_answer,
-                      ]
-                        .sort(() => Math.random() - 0.5)
-                        .map((answer, index) => (
-                          <button
-                            key={index}
-                            onClick={() => selectAnswer(answer)}
-                            disabled={selectedAnswer !== null}
-                            className={`w-full text-lg font-bold py-3 px-6 rounded-lg ${
-                              selectedAnswer === answer
-                                ? "bg-green-700"
-                                : "bg-blue-700 hover:bg-blue-800"
-                            } text-white transition duration-300`}
-                          >
-                            {answer}
-                          </button>
-                        ))}
-                  </div>
-                </>
-              )}
-            </div>
+                {countdown !== null ? (
+                  <>
+                    <h2 className="text-2xl font-bold mb-3 text-center text-red-600">
+                      ⏳ Next question in: {countdown} seconds...
+                    </h2>
+                    {answerFeedback && (
+                      <p className="text-xl font-semibold text-center text-white bg-gray-800 p-3 rounded-lg">
+                        {answerFeedback}
+                      </p>
+                    )}
+                  </>
+                ) : blocked ? (
+                  <p className="flex justify-center items-center text-center text-red-600 font-bold text-3xl h-full">
+                    🚫 You are blocked from answering this round!
+                  </p>
+                ) : (
+                  <>
+                    <h2 className="text-2xl font-bold mb-6 text-center">
+                      {question?.question_text}
+                    </h2>
+                    {selectedAnswer && (
+                      <p className="text-xl font-semibold text-center text-green-500 bg-gray-800 p-3 rounded-lg">
+                        ✅ You selected:{" "}
+                        <span className="font-bold">{selectedAnswer}</span>.
+                        Waiting for other players...
+                      </p>
+                    )}
+                    <div className="space-y-3  mt-4">
+                      {question &&
+                        [
+                          ...question.wrong_answers,
+                          question.correct_answer,
+                          question.impossible_answer,
+                        ]
+                          .sort(() => Math.random() - 0.5)
+                          .map((answer, index) => (
+                            <button
+                              key={index}
+                              onClick={() => selectAnswer(answer)}
+                              disabled={selectedAnswer !== null}
+                              className={`w-full text-lg font-bold py-3 px-6 rounded-lg ${
+                                selectedAnswer === answer
+                                  ? "bg-green-700"
+                                  : "bg-blue-700 hover:bg-blue-800"
+                              } text-white transition duration-300`}
+                            >
+                              {answer}
+                            </button>
+                          ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
