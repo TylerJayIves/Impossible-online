@@ -108,7 +108,7 @@ function startRound2() {
 }
 async function sendNewQuestion() {
   // Check if we've reached the end of Round 1
-  if (currentRound === 1 && questionCount >= 15) {
+  if (currentRound === 1 && questionCount >= 3) {
     startRound2();
     return;
   }
