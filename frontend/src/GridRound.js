@@ -3,7 +3,8 @@ import io from "socket.io-client";
 
 const socket = io("http://localhost:5000");
 
-function GridRound() {
+function GridRound({ userId }) {
+  // ✅ Accept userId as a prop
   const [question, setQuestion] = useState(""); // Store the question text
   const [answers, setAnswers] = useState([]); // Store shuffled answers
   const [selectedAnswers, setSelectedAnswers] = useState([]);
@@ -43,7 +44,7 @@ function GridRound() {
     socket.on(
       "gridRoundResults",
       ({ playerId, scoreChange, correctSelections, incorrectSelections }) => {
-        if (socket.id === playerId) {
+        if (userId === playerId) {
           setResults({ scoreChange, correctSelections, incorrectSelections });
         }
       }
@@ -54,17 +55,22 @@ function GridRound() {
       socket.off("updatePlayers");
       socket.off("gridRoundResults");
     };
-  }, []);
+  }, [userId]); // ✅ Dependency ensures it updates if `userId` changes
 
   const selectAnswer = (answer) => {
     if (selectedAnswers.length < 5 && !selectedAnswers.includes(answer)) {
       setSelectedAnswers([...selectedAnswers, answer]);
-      socket.emit("selectGridAnswer", { playerId: socket.id, answer });
+      socket.emit("selectGridAnswer", { playerId: userId, answer }); // ✅ Use userId
       console.log(`✅ Selected Answer: ${answer}`);
     }
   };
 
   const submitAnswers = () => {
+    if (!userId) {
+      console.error("❌ Cannot submit answers: userId is undefined.");
+      return;
+    }
+
     if (selectedAnswers.length !== 5) {
       alert("⚠️ You must select exactly 5 answers before submitting!");
       return;
@@ -76,11 +82,9 @@ function GridRound() {
     }
 
     setHasSubmitted(true); // ✅ Prevent duplicate submissions
+
     console.log("📤 Submitting Selected Answers:", selectedAnswers);
-    socket.emit("submitGridAnswers", {
-      playerId: socket.id,
-      answers: selectedAnswers,
-    });
+    socket.emit("submitGridAnswers", { userId, answers: selectedAnswers }); // ✅ Send userId
   };
 
   return (

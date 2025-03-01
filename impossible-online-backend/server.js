@@ -29,56 +29,115 @@ app.use(express.json());
 
 io.on("connection", (socket) => {
   console.log(`🔵 Player connected. ID = ${socket.id}`);
+  // ✅ Check if player is reconnecting
 
-  socket.on("joinGame", (name) => {
+  // ✅ Check if this player has a `userId` from previous connection
+  const reconnectedPlayer = players.find(
+    (p) => p.userId === socket.handshake.query.userId
+  );
+  if (reconnectedPlayer) {
+    console.log(
+      `♻️ Reconnecting player ${reconnectedPlayer.name} with new socket ID.`
+    );
+    reconnectedPlayer.socketId = socket.id; // ✅ Update to new socket ID
+    return;
+  }
+  socket.on("joinGame", ({ name, userId }) => {
     if (!name.trim()) return;
-    players.push({
-      id: socket.id,
-      name,
-      ready: false,
-      answer: null,
-      points: 0,
-      skipped: false,
-      skippedRounds: 0,
-    });
+
+    const existingPlayer = players.find((p) => p.userId === userId);
+
+    if (!existingPlayer) {
+      players.push({
+        socketId: socket.id, // ✅ Track socket ID
+        userId, // ✅ Persist this across rounds
+        name,
+        ready: false,
+        answer: null,
+        points: 0,
+        skipped: false,
+        skippedRounds: 0,
+      });
+    }
+
     io.emit("updatePlayers", players);
-    console.log(`🟢 Player joined: ${name} (ID: ${socket.id})`);
+    console.log(`🟢 Player joined: ${name} (User ID: ${userId})`);
   });
 
-  socket.on("submitGridAnswers", ({ playerId, answers }) => {
-    console.log(`📥 Player ${playerId} submitted Grid Answers:`, answers);
-    processGridAnswers(io, playerId, answers);
+  socket.on("submitGridAnswers", ({ userId, answers }) => {
+    console.log(`📥 Player ${userId} submitted Grid Answers:`, answers);
+
+    let playerIndex = players.findIndex((p) => p.userId === userId);
+
+    if (playerIndex === -1) {
+      console.log(`❌ Player not found: ${userId}`);
+      console.log(
+        `📋 Current Players:`,
+        players.map((p) => ({
+          userId: p.userId,
+          socketId: p.socketId,
+          name: p.name,
+        }))
+      );
+      return;
+    }
+
+    console.log(`🎯 Storing Grid Answers for ${players[playerIndex].name}`);
+    players[playerIndex].selectedAnswers = answers; // ✅ Store Grid Answers properly
+
+    io.emit("updatePlayers", players);
+    processGridAnswers(io, players, userId, answers);
   });
 
   socket.on("playerReady", async () => {
-    players = players.map((player) =>
-      player.id === socket.id ? { ...player, ready: true } : player
-    );
+    console.log(`✅ Player Ready: Socket ID = ${socket.id}`);
+
+    players = players.map((player) => {
+      if (player.socketId === socket.id) {
+        // ✅ Find by current socket ID
+        console.log(`🎯 Marking Player Ready: ${player.name}`);
+        return { ...player, ready: true }; // ✅ Update ready status
+      }
+      return player;
+    });
+
     io.emit("updatePlayers", players);
+
+    // ✅ If all players are ready, start the game
     if (players.length > 1 && players.every((player) => player.ready)) {
       console.log("🚀 All players ready! Fetching first question...");
       sendNewQuestion();
     }
   });
-
   socket.on("submitAnswer", ({ playerId, answer }) => {
     console.log(`📩 Answer received from ${playerId}: ${answer}`);
-    players = players.map((player) => {
-      if (player.id === playerId) {
-        if (player.skipped) {
-          console.log(`⏭ Player ${player.name} is skipping this round.`);
-          return player;
-        }
-        return { ...player, answer };
-      }
-      return player;
-    });
+
+    let playerIndex = players.findIndex((player) => player.userId === playerId);
+
+    if (playerIndex === -1) {
+      console.log(`❌ Player not found: ${playerId}`);
+      console.log(
+        `📋 Current Players:`,
+        players.map((p) => ({
+          userId: p.userId,
+          socketId: p.socketId,
+          name: p.name,
+        }))
+      );
+      return;
+    }
+
+    console.log(
+      `🎯 Storing answer for ${players[playerIndex].name}: ${answer}`
+    );
+    players[playerIndex].answer = answer; // ✅ Store answer properly
+
     console.log("📋 Updated Players with Answers:", players);
+    io.emit("updatePlayers", players);
+
+    // ✅ Check if all players have submitted
     const activePlayers = players.filter((p) => !p.skipped);
-    if (
-      activePlayers.length === 0 ||
-      activePlayers.every((player) => player.answer !== null)
-    ) {
+    if (activePlayers.every((player) => player.answer !== null)) {
       console.log(
         "✅ All active players have submitted answers. Processing results..."
       );
@@ -88,7 +147,7 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", () => {
     console.log(`🔴 Player Disconnected - ID: ${socket.id}`);
-    players = players.filter((player) => player.id !== socket.id);
+    players = players.filter((player) => player.socketId !== socket.id);
     io.emit("updatePlayers", players);
   });
 });

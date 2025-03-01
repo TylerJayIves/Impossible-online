@@ -16,18 +16,20 @@ function App() {
   const [answerFeedback, setAnswerFeedback] = useState(null);
   const [round, setRound] = useState(1);
   const [questionNumber, setQuestionNumber] = useState(0);
+  const [userId, setUserId] = useState(null); // ✅ Store userId
 
   useEffect(() => {
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
-      const currentPlayer = playersList.find((p) => p.id === socket.id);
-      setBlocked(currentPlayer?.skipped || false);
+      const currentPlayer = playersList.find((p) => p.userId === userId);
+      if (currentPlayer) {
+        setBlocked(currentPlayer.skipped || false); // ✅ Update blocked status
+      }
     });
-
     socket.on("roundResults", (playersList) => {
       setPlayers(playersList);
 
-      const currentPlayer = playersList.find((p) => p.id === socket.id);
+      const currentPlayer = playersList.find((p) => p.userId === userId);
       if (currentPlayer && selectedAnswer) {
         if (currentPlayer.skipped) {
           setAnswerFeedback(
@@ -40,13 +42,17 @@ function App() {
         }
       }
     });
-
     socket.on("newQuestion", (questionData) => {
       setQuestion(questionData);
       setGameStarted(true);
       setSelectedAnswer(null);
       setCountdown(null);
       setAnswerFeedback(null);
+
+      const currentPlayer = players.find((p) => p.userId === userId);
+      if (currentPlayer) {
+        setBlocked(currentPlayer.skipped || false); // ✅ Ensure blocked status updates when new questions arrive
+      }
     });
 
     socket.on("countdown", ({ timeLeft }) => {
@@ -74,26 +80,29 @@ function App() {
       socket.off("questionCount");
       socket.off("roundTransition");
     };
-  }, [selectedAnswer, question]);
+  }, [selectedAnswer, question, players]); // ✅ Add `players` dependency
 
   const joinGame = () => {
     if (name.trim()) {
-      socket.emit("joinGame", name);
+      const generatedUserId = Math.random().toString(36).substr(2, 9); // ✅ Generate userId
+      setUserId(generatedUserId); // ✅ Store in state
+      socket.emit("joinGame", { name, userId: generatedUserId }); // ✅ Send userId to backend
       setJoined(true);
     }
   };
 
   const markReady = () => {
-    socket.emit("playerReady");
+    socket.emit("playerReady", { userId }); // ✅ Send userId instead of socketId
     setReady(true);
   };
 
   const selectAnswer = (answer) => {
     if (!selectedAnswer && !blocked) {
       setSelectedAnswer(answer);
-      socket.emit("submitAnswer", { playerId: socket.id, answer });
+      socket.emit("submitAnswer", { playerId: userId, answer }); // ✅ Send userId instead of socketId
     }
   };
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen text-white p-6">
       <h1 className="text-8xl font-bold mb-6 text-yellow-200 text-center">
@@ -180,7 +189,7 @@ function App() {
                   <h2 className="text-3xl font-bold text-blue-700">
                     Grid round! Round {2}
                   </h2>
-                  <GridRound></GridRound>
+                  <GridRound userId={userId} />
                 </div>
               </div>
             )}
@@ -203,7 +212,7 @@ function App() {
                       </p>
                     )}
                   </>
-                ) : blocked ? (
+                ) : blocked ? ( // ✅ Show blocked message
                   <p className="flex justify-center items-center text-center text-red-600 font-bold text-3xl h-full">
                     🚫 You are blocked from answering this round!
                   </p>
@@ -219,7 +228,7 @@ function App() {
                         Waiting for other players...
                       </p>
                     )}
-                    <div className="space-y-3  mt-4">
+                    <div className="space-y-3 mt-4">
                       {question &&
                         [
                           ...question.wrong_answers,
