@@ -10,8 +10,10 @@ function GridRound() {
   const [round, setRound] = useState(2);
   const [players, setPlayers] = useState([]);
   const [results, setResults] = useState(null);
+  const [hasSubmitted, setHasSubmitted] = useState(false); // ✅ Track submission state
 
   useEffect(() => {
+    // 🎯 Listen for new Grid Question
     socket.on("newGridQuestion", (data) => {
       console.log("📥 Received Grid Question Event:", data);
       if (
@@ -27,14 +29,17 @@ function GridRound() {
       setQuestion(data.question);
       setAnswers(data.answers);
       setRound(data.round);
-      setSelectedAnswers([]);
+      setSelectedAnswers([]); // Reset previous selections
       setResults(null);
+      setHasSubmitted(false); // ✅ Reset submission state when a new question arrives
     });
 
+    // 🎯 Listen for updated players list
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
     });
 
+    // 🎯 Listen for Grid Round results (score changes)
     socket.on(
       "gridRoundResults",
       ({ playerId, scoreChange, correctSelections, incorrectSelections }) => {
@@ -60,18 +65,34 @@ function GridRound() {
   };
 
   const submitAnswers = () => {
-    socket.emit("submitGridAnswers", socket.id);
-    console.log("📤 Submitted Selected Answers:", selectedAnswers);
+    if (selectedAnswers.length !== 5) {
+      alert("⚠️ You must select exactly 5 answers before submitting!");
+      return;
+    }
+
+    if (hasSubmitted) {
+      alert("⚠️ You have already submitted your answers!");
+      return;
+    }
+
+    setHasSubmitted(true); // ✅ Prevent duplicate submissions
+    console.log("📤 Submitting Selected Answers:", selectedAnswers);
+    socket.emit("submitGridAnswers", {
+      playerId: socket.id,
+      answers: selectedAnswers,
+    });
   };
 
   return (
     <div className="flex flex-col items-center p-6">
-      <h2 className="text-3xl font-bold mb-4">Round {round}: The Grid</h2>
+      <h2 className="text-3xl font-bold mb-4 text-blue-700">
+        Round {round}: The Grid
+      </h2>
       <p className="text-lg font-semibold">
         {question || "❌ No question received!"}
-      </p>{" "}
-      {/* ✅ Show question text */}
+      </p>
       <p>Select 5 Impossible Answers:</p>
+
       <div className="grid grid-cols-3 gap-4 mt-4">
         {answers.length > 0 ? (
           answers.map((answer, index) => (
@@ -83,7 +104,7 @@ function GridRound() {
                   : "bg-gray-300"
               }`}
               onClick={() => selectAnswer(answer)}
-              disabled={selectedAnswers.length >= 5}
+              disabled={selectedAnswers.length >= 5 || hasSubmitted} // ✅ Disable selection after submission
             >
               {answer}
             </button>
@@ -92,13 +113,19 @@ function GridRound() {
           <p className="text-red-500 font-bold">❌ No answers available!</p>
         )}
       </div>
+
       <button
-        className="mt-4 bg-blue-600 text-white p-2 rounded-lg"
+        className={`mt-4 p-2 rounded-lg font-bold ${
+          selectedAnswers.length === 5 && !hasSubmitted
+            ? "bg-green-600 text-white"
+            : "bg-gray-400 text-black cursor-not-allowed"
+        }`}
         onClick={submitAnswers}
-        disabled={selectedAnswers.length !== 5}
+        disabled={selectedAnswers.length !== 5 || hasSubmitted} // ✅ Disable after submission
       >
-        Submit Answers
+        {hasSubmitted ? "Submitted ✅" : "Submit Answers"}
       </button>
+
       {results !== null && (
         <p className="mt-4 text-lg font-bold">
           {results.correctSelections} ✅ | {results.incorrectSelections} ❌ |

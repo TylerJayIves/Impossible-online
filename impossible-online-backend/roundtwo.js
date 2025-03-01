@@ -104,27 +104,42 @@ async function sendGridQuestion(io) {
     console.error("❌ Error fetching grid question:", error);
   }
 }
-
-function processGridAnswers(io, playerId) {
+function processGridAnswers(io, playerId, selectedAnswers) {
   let player = players.find((p) => p.id === playerId);
   if (!player) return;
+
+  // 🚀 Prevent duplicate submissions
+  if (player.hasSubmittedGrid) {
+    console.log(
+      `⚠️ Player ${player.name} already submitted! Ignoring duplicate.`
+    );
+    return;
+  }
+
+  player.hasSubmittedGrid = true; // ✅ Mark as submitted
 
   let scoreChange = 0;
   let correctSelections = 0;
   let incorrectSelections = 0;
 
-  player.selectedAnswers.forEach((answer) => {
+  console.log(`📥 Processing answers for ${player.name}:`, selectedAnswers);
+  console.log(
+    `🚀 Correct Impossible Answers:`,
+    gridQuestion.impossible_answers
+  );
+
+  selectedAnswers.forEach((answer) => {
     if (gridQuestion.impossible_answers.includes(answer)) {
-      scoreChange += 20;
+      scoreChange += 20; // ✅ Correct Impossible Answer
       correctSelections++;
     } else {
-      scoreChange -= 10;
+      scoreChange -= 10; // ❌ Incorrect Selection
       incorrectSelections++;
     }
   });
 
   if (correctSelections === 5) {
-    scoreChange += 20; // Bonus for getting all 5 correct
+    scoreChange += 20; // 🎉 Bonus for getting all 5 correct!
   }
 
   player.points += scoreChange;
@@ -136,8 +151,12 @@ function processGridAnswers(io, playerId) {
     incorrectSelections,
   });
 
-  // Check if all players have submitted answers
-  if (players.every((p) => p.selectedAnswers.length === 5)) {
+  console.log(
+    `📊 Updated Player Score for ${player.name}: ${player.points} points`
+  );
+
+  // Check if all players submitted
+  if (players.every((p) => p.hasSubmittedGrid)) {
     console.log(
       "🏁 All players submitted Grid Round answers. Moving to next round..."
     );
@@ -145,4 +164,4 @@ function processGridAnswers(io, playerId) {
   }
 }
 
-module.exports = { setupGridRound, startGridRound };
+module.exports = { setupGridRound, startGridRound, processGridAnswers };

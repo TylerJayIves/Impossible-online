@@ -5,7 +5,7 @@ const cors = require("cors");
 require("dotenv").config();
 const path = require("path");
 const { pool, getRandomQuestion } = require("./db");
-const { startGridRound } = require("./roundtwo"); // Ensure it's imported
+const { startGridRound, processGridAnswers } = require("./roundtwo"); // Ensure it's imported
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -43,6 +43,11 @@ io.on("connection", (socket) => {
     });
     io.emit("updatePlayers", players);
     console.log(`🟢 Player joined: ${name} (ID: ${socket.id})`);
+  });
+
+  socket.on("submitGridAnswers", ({ playerId, answers }) => {
+    console.log(`📥 Player ${playerId} submitted Grid Answers:`, answers);
+    processGridAnswers(io, playerId, answers);
   });
 
   socket.on("playerReady", async () => {
@@ -102,7 +107,7 @@ function startRound2() {
   setTimeout(() => {
     console.log("🚀 Starting Grid Round (Calling sendGridQuestion)...");
     startGridRound(io); // ✅ Call the function to send the Grid Round question
-  }, 3000);
+  }, 100);
 }
 async function sendNewQuestion() {
   // Check if we've reached the end of Round 1
