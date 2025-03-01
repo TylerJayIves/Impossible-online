@@ -16,4 +16,16 @@ async function getRandomQuestion() {
   }
 }
 
-module.exports = { pool, getRandomQuestion };
+async function getGridQuestion() {
+  try {
+    const result = await pool.query(
+      "SELECT * FROM grid_questions ORDER BY RANDOM() LIMIT 1"
+    );
+    return result.rows[0];
+  } catch (err) {
+    console.error("Error fetching grid question:", err);
+    return null;
+  }
+}
+
+module.exports = { pool, getRandomQuestion, getGridQuestion };
