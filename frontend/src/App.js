@@ -17,15 +17,13 @@ function App() {
   const [round, setRound] = useState(1);
   const [questionNumber, setQuestionNumber] = useState(0);
   const [userId, setUserId] = useState(null); // ✅ Store userId
-
   useEffect(() => {
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
       const currentPlayer = playersList.find((p) => p.userId === userId);
-      if (currentPlayer) {
-        setBlocked(currentPlayer.skipped || false); // ✅ Update blocked status
-      }
+      setBlocked(currentPlayer?.skipped || false);
     });
+
     socket.on("roundResults", (playersList) => {
       setPlayers(playersList);
 
@@ -42,6 +40,7 @@ function App() {
         }
       }
     });
+
     socket.on("newQuestion", (questionData) => {
       setQuestion(questionData);
       setGameStarted(true);
@@ -51,7 +50,7 @@ function App() {
 
       const currentPlayer = players.find((p) => p.userId === userId);
       if (currentPlayer) {
-        setBlocked(currentPlayer.skipped || false); // ✅ Ensure blocked status updates when new questions arrive
+        setBlocked(currentPlayer.skipped || false);
       }
     });
 
@@ -59,19 +58,18 @@ function App() {
       setCountdown(timeLeft);
     });
 
-    // ✅ Listen for question count updates
     socket.on("questionCount", ({ count, round }) => {
       setQuestionNumber(count);
       setRound(round);
     });
 
-    // ✅ Handle round transition when Round 1 is over
     socket.on("roundTransition", ({ nextRound }) => {
       setRound(nextRound);
       setQuestionNumber(0);
       console.log(round);
     });
 
+    // ✅ Cleanup function to prevent memory leaks
     return () => {
       socket.off("updatePlayers");
       socket.off("roundResults");
@@ -80,7 +78,7 @@ function App() {
       socket.off("questionCount");
       socket.off("roundTransition");
     };
-  }, [selectedAnswer, question, players]); // ✅ Add `players` dependency
+  }, [userId, selectedAnswer, question, players]); // ✅ Ensure correct dependencies
 
   const joinGame = () => {
     if (name.trim()) {
