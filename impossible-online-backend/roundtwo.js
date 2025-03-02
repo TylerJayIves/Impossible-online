@@ -3,8 +3,9 @@ const { getGridQuestion } = require("./db");
 let players = [];
 let gridQuestion = null;
 let currentRound = 2;
+
 function setupGridRound(io, playerList) {
-  players = playerList; // ✅ Use the correct reference
+  players = playerList;
 
   io.on("connection", (socket) => {
     socket.on("selectGridAnswer", ({ playerId, answer }) => {
@@ -20,20 +21,12 @@ function setupGridRound(io, playerList) {
       io.emit("updatePlayers", players);
     });
     socket.on("submitGridAnswers", ({ playerId, answers }) => {
-      console.log("📥 Submitting Grid Answers...");
-
       let playerIndex = players.findIndex((p) => p.userId === playerId);
 
       if (playerIndex === -1) {
-        console.log(`❌ Player not found: ${playerId}`);
-        console.log(
-          `📋 Current Players:`,
-          players.map((p) => ({ userId: p.userId, name: p.name }))
-        );
         return;
       }
 
-      console.log(`🎯 Storing Grid Answers for ${players[playerIndex].name}`);
       players[playerIndex].selectedAnswers = answers; // ✅ Store answers properly
 
       io.emit("updatePlayers", players);
@@ -43,23 +36,17 @@ function setupGridRound(io, playerList) {
 }
 
 async function startGridRound(io) {
-  console.log("📢 Starting Round 2 (Grid Round)...");
-
-  // Ensure grid question is sent
   await sendGridQuestion(io);
 }
 
 async function sendGridQuestion(io) {
   try {
-    console.log("🔍 Fetching Grid Question from DB...");
     gridQuestion = await getGridQuestion(); // Fetch question from DB
 
     if (!gridQuestion) {
       console.error("❌ No Grid Question retrieved from DB!");
       return;
     }
-
-    console.log("✅ Grid Question Retrieved:", gridQuestion);
 
     // Check if required fields are present
     if (
@@ -91,11 +78,6 @@ async function sendGridQuestion(io) {
       gridQuestion.answer_9,
     ].sort(() => Math.random() - 0.5);
 
-    console.log("📋 Sending Grid Question:", {
-      question: gridQuestion.question,
-      answers: formattedAnswers,
-    });
-
     // Emit the question with properly formatted answers
     io.emit("newGridQuestion", {
       question: gridQuestion.question, // Question text
@@ -113,34 +95,19 @@ async function sendGridQuestion(io) {
       ].filter(Boolean), // Remove null values
       round: currentRound,
     });
-
-    console.log("📨 Grid Question Sent Successfully!");
   } catch (error) {
     console.error("❌ Error fetching grid question:", error);
   }
 }
 function processGridAnswers(io, players, userId, selectedAnswers) {
-  console.log("Process grid answers starting...");
-
-  console.log(
-    `📋 Current Players:`,
-    players.map((p) => ({ userId: p.userId, name: p.name }))
-  );
-
   let playerIndex = players.findIndex((p) => p.userId === userId);
-
   if (playerIndex === -1) {
     console.log(`❌ Player not found: ${userId}`);
     return;
   }
 
   let player = players[playerIndex];
-  console.log(`🔍 Found Player: ${player.name}`);
-
   if (player.hasSubmittedGrid) {
-    console.log(
-      `⚠️ Player ${player.name} already submitted! Ignoring duplicate.`
-    );
     return;
   }
 
@@ -148,15 +115,11 @@ function processGridAnswers(io, players, userId, selectedAnswers) {
   player.hasSubmittedGrid = true;
   player.selectedAnswers = selectedAnswers;
 
-  console.log(`✅ Player's Submitted Answers:`, selectedAnswers);
-
   // ✅ Check if all players have submitted
   if (players.every((p) => p.hasSubmittedGrid)) {
-    console.log(
-      "🏁 All players have submitted Grid Round answers. Processing scores together..."
-    );
-
     // ✅ Calculate scores for all players at the same time
+    let results = [];
+
     players.forEach((p) => {
       let scoreChange = 0;
       let correctSelections = 0;
@@ -175,9 +138,6 @@ function processGridAnswers(io, players, userId, selectedAnswers) {
         gridQuestion.impossible_9 ? gridQuestion.answer_9 : null,
       ].filter(Boolean);
 
-      console.log(`🚀 Correct Impossible Answers:`, impossibleAnswers);
-      console.log(`✅ Correct Answer:`, gridQuestion.answer_1);
-
       p.selectedAnswers.forEach((answer) => {
         if (impossibleAnswers.includes(answer)) {
           scoreChange += 10; // ✅ Correct Impossible Answer
@@ -189,35 +149,29 @@ function processGridAnswers(io, players, userId, selectedAnswers) {
           incorrectSelections++;
         }
       });
-
-      console.log(`🔢 Score Change for ${p.name}: ${scoreChange} points`);
       p.points += scoreChange; // ✅ Apply score change
 
-      // ✅ Emit round results for each player
-      io.emit("gridRoundResults", {
+      // ✅ Store results for frontend
+      results.push({
         userId: p.userId,
         scoreChange,
         correctSelections,
         incorrectSelections,
         incorrectPenalty,
       });
-
-      console.log(`📊 Updated Player Score for ${p.name}: ${p.points} points`);
     });
+
+    // ✅ Emit **all results at once** to ensure players see them at the same time
+    io.emit("gridRoundResults", results);
 
     // ✅ Emit `updatePlayers` to refresh leaderboard
     io.emit("updatePlayers", players);
-    // ✅ Reset all player submission status for the next round
-    players = players.map((p) => ({ ...p, hasSubmittedGrid: false }));
 
-    console.log("🏁 Moving to next round...");
-    io.emit("roundTransition", { nextRound: 3 });
-  } else {
-    console.log(
-      `⏳ Waiting for all players to submit... (${
-        players.filter((p) => !p.hasSubmittedGrid).length
-      } remaining)`
-    );
+    // ✅ **Wait 5 seconds before moving to next round** so players can see results
+    setTimeout(() => {
+      players = players.map((p) => ({ ...p, hasSubmittedGrid: false }));
+      io.emit("roundTransition", { nextRound: 3 });
+    }, 5000);
   }
 }
 

@@ -20,7 +20,7 @@ let currentQuestion = null;
 let questionCount = 0;
 let currentRound = 1;
 
-const QUESTION_DELAY = 5000; // ⏳ 5-second delay before next question
+const QUESTION_DELAY = 5000; //
 
 const PORT = process.env.PORT || 5000;
 
@@ -28,9 +28,6 @@ app.use(cors());
 app.use(express.json());
 
 io.on("connection", (socket) => {
-  console.log(`🔵 Player connected. ID = ${socket.id}`);
-  // ✅ Check if player is reconnecting
-
   // ✅ Check if this player has a `userId` from previous connection
   const reconnectedPlayer = players.find(
     (p) => p.userId === socket.handshake.query.userId
@@ -61,41 +58,36 @@ io.on("connection", (socket) => {
     }
 
     io.emit("updatePlayers", players);
-    console.log(`🟢 Player joined: ${name} (User ID: ${userId})`);
   });
 
   socket.on("submitGridAnswers", ({ userId, answers }) => {
-    console.log(`📥 Player ${userId} submitted Grid Answers:`, answers);
-
     let playerIndex = players.findIndex((p) => p.userId === userId);
 
     if (playerIndex === -1) {
       console.log(`❌ Player not found: ${userId}`);
-      console.log(
-        `📋 Current Players:`,
-        players.map((p) => ({
-          userId: p.userId,
-          socketId: p.socketId,
-          name: p.name,
-        }))
-      );
       return;
     }
-
-    console.log(`🎯 Storing Grid Answers for ${players[playerIndex].name}`);
     players[playerIndex].selectedAnswers = answers; // ✅ Store Grid Answers properly
 
     io.emit("updatePlayers", players);
     processGridAnswers(io, players, userId, answers);
   });
 
-  socket.on("playerReady", async () => {
-    console.log(`✅ Player Ready: Socket ID = ${socket.id}`);
+  socket.on("resetServer", () => {
+    // Reset all game variables
+    players = [];
+    currentQuestion = null;
+    questionCount = 0;
+    currentRound = 1;
 
+    io.emit("updatePlayers", players);
+    io.emit("resetGame");
+  });
+
+  socket.on("playerReady", async () => {
     players = players.map((player) => {
       if (player.socketId === socket.id) {
         // ✅ Find by current socket ID
-        console.log(`🎯 Marking Player Ready: ${player.name}`);
         return { ...player, ready: true }; // ✅ Update ready status
       }
       return player;
@@ -105,34 +97,18 @@ io.on("connection", (socket) => {
 
     // ✅ If all players are ready, start the game
     if (players.length > 1 && players.every((player) => player.ready)) {
-      console.log("🚀 All players ready! Fetching first question...");
       sendNewQuestion();
     }
   });
   socket.on("submitAnswer", ({ playerId, answer }) => {
-    console.log(`📩 Answer received from ${playerId}: ${answer}`);
-
     let playerIndex = players.findIndex((player) => player.userId === playerId);
 
     if (playerIndex === -1) {
       console.log(`❌ Player not found: ${playerId}`);
-      console.log(
-        `📋 Current Players:`,
-        players.map((p) => ({
-          userId: p.userId,
-          socketId: p.socketId,
-          name: p.name,
-        }))
-      );
       return;
     }
-
-    console.log(
-      `🎯 Storing answer for ${players[playerIndex].name}: ${answer}`
-    );
     players[playerIndex].answer = answer; // ✅ Store answer properly
 
-    console.log("📋 Updated Players with Answers:", players);
     io.emit("updatePlayers", players);
 
     // ✅ Check if all players have submitted
@@ -164,7 +140,6 @@ function startRound2() {
 
   // Wait a moment before starting the next round
   setTimeout(() => {
-    console.log("🚀 Starting Grid Round (Calling sendGridQuestion)...");
     startGridRound(io); // ✅ Call the function to send the Grid Round question
   }, 100);
 }
@@ -180,16 +155,12 @@ async function sendNewQuestion() {
     currentQuestion = await getRandomQuestion();
     if (currentQuestion) {
       questionCount++; // Increment question count
-      console.log(
-        `📋 Sending Question ${questionCount} for Round ${currentRound}`
-      );
 
       io.emit("questionCount", { count: questionCount, round: currentRound });
 
       // ✅ FIX: Unblock players who were blocked for one round
       players = players.map((player) => {
         if (player.skipped && player.skippedRounds >= 1) {
-          console.log(`🔓 Player ${player.name} is now unblocked.`);
           return { ...player, skipped: false, skippedRounds: 0, answer: null };
         }
         return {
@@ -231,18 +202,15 @@ function processAnswers() {
     }
     return player;
   });
-  console.log("📊 Updated Player Scores:", players);
   io.emit("updatePlayers", players);
   io.emit("roundResults", players);
   let countdown = QUESTION_DELAY / 1000;
   const countdownInterval = setInterval(() => {
     io.emit("countdown", { timeLeft: countdown });
-    console.log(`⏳ Next question in: ${countdown} seconds`);
     countdown -= 1;
     if (countdown <= 0) clearInterval(countdownInterval);
   }, 1000);
   setTimeout(() => {
-    console.log("📢 Sending next question now...");
     sendNewQuestion();
   }, QUESTION_DELAY + 1000);
 }
