@@ -3,14 +3,13 @@ const { getGridQuestion } = require("./db");
 let players = [];
 let gridQuestion = null;
 let currentRound = 2;
-
 function setupGridRound(io, playerList) {
-  players = playerList; // Reference players array from main server
+  players = playerList; // ✅ Use the correct reference
 
   io.on("connection", (socket) => {
     socket.on("selectGridAnswer", ({ playerId, answer }) => {
       players = players.map((player) => {
-        if (player.id === playerId && player.selectedAnswers.length < 5) {
+        if (player.userId === playerId && player.selectedAnswers.length < 5) {
           return {
             ...player,
             selectedAnswers: [...player.selectedAnswers, answer],
@@ -20,9 +19,25 @@ function setupGridRound(io, playerList) {
       });
       io.emit("updatePlayers", players);
     });
+    socket.on("submitGridAnswers", ({ playerId, answers }) => {
+      console.log("📥 Submitting Grid Answers...");
 
-    socket.on("submitGridAnswers", (playerId) => {
-      processGridAnswers(io, playerId);
+      let playerIndex = players.findIndex((p) => p.userId === playerId);
+
+      if (playerIndex === -1) {
+        console.log(`❌ Player not found: ${playerId}`);
+        console.log(
+          `📋 Current Players:`,
+          players.map((p) => ({ userId: p.userId, name: p.name }))
+        );
+        return;
+      }
+
+      console.log(`🎯 Storing Grid Answers for ${players[playerIndex].name}`);
+      players[playerIndex].selectedAnswers = answers; // ✅ Store answers properly
+
+      io.emit("updatePlayers", players);
+      processGridAnswers(io, players, playerId, answers); // ✅ Process the answers
     });
   });
 }
@@ -104,11 +119,24 @@ async function sendGridQuestion(io) {
     console.error("❌ Error fetching grid question:", error);
   }
 }
-function processGridAnswers(io, playerId, selectedAnswers) {
-  let player = players.find((p) => p.id === playerId);
-  if (!player) return;
+function processGridAnswers(io, players, userId, selectedAnswers) {
+  console.log("Process grid answers starting...");
 
-  // 🚀 Prevent duplicate submissions
+  console.log(
+    `📋 Current Players:`,
+    players.map((p) => ({ userId: p.userId, name: p.name }))
+  );
+
+  let playerIndex = players.findIndex((p) => p.userId === userId);
+
+  if (playerIndex === -1) {
+    console.log(`❌ Player not found: ${userId}`);
+    return;
+  }
+
+  let player = players[playerIndex];
+  console.log(`🔍 Found Player: ${player.name}`);
+
   if (player.hasSubmittedGrid) {
     console.log(
       `⚠️ Player ${player.name} already submitted! Ignoring duplicate.`
@@ -116,51 +144,80 @@ function processGridAnswers(io, playerId, selectedAnswers) {
     return;
   }
 
-  player.hasSubmittedGrid = true; // ✅ Mark as submitted
+  // ✅ Store selected answers but do not apply scores yet
+  player.hasSubmittedGrid = true;
+  player.selectedAnswers = selectedAnswers;
 
-  let scoreChange = 0;
-  let correctSelections = 0;
-  let incorrectSelections = 0;
+  console.log(`✅ Player's Submitted Answers:`, selectedAnswers);
 
-  console.log(`📥 Processing answers for ${player.name}:`, selectedAnswers);
-  console.log(
-    `🚀 Correct Impossible Answers:`,
-    gridQuestion.impossible_answers
-  );
-
-  selectedAnswers.forEach((answer) => {
-    if (gridQuestion.impossible_answers.includes(answer)) {
-      scoreChange += 20; // ✅ Correct Impossible Answer
-      correctSelections++;
-    } else {
-      scoreChange -= 10; // ❌ Incorrect Selection
-      incorrectSelections++;
-    }
-  });
-
-  if (correctSelections === 5) {
-    scoreChange += 20; // 🎉 Bonus for getting all 5 correct!
-  }
-
-  player.points += scoreChange;
-  io.emit("updatePlayers", players);
-  io.emit("gridRoundResults", {
-    playerId,
-    scoreChange,
-    correctSelections,
-    incorrectSelections,
-  });
-
-  console.log(
-    `📊 Updated Player Score for ${player.name}: ${player.points} points`
-  );
-
-  // Check if all players submitted
+  // ✅ Check if all players have submitted
   if (players.every((p) => p.hasSubmittedGrid)) {
     console.log(
-      "🏁 All players submitted Grid Round answers. Moving to next round..."
+      "🏁 All players have submitted Grid Round answers. Processing scores together..."
     );
+
+    // ✅ Calculate scores for all players at the same time
+    players.forEach((p) => {
+      let scoreChange = 0;
+      let correctSelections = 0;
+      let incorrectSelections = 0;
+      let incorrectPenalty = 0;
+
+      const impossibleAnswers = [
+        gridQuestion.impossible_1 ? gridQuestion.answer_1 : null,
+        gridQuestion.impossible_2 ? gridQuestion.answer_2 : null,
+        gridQuestion.impossible_3 ? gridQuestion.answer_3 : null,
+        gridQuestion.impossible_4 ? gridQuestion.answer_4 : null,
+        gridQuestion.impossible_5 ? gridQuestion.answer_5 : null,
+        gridQuestion.impossible_6 ? gridQuestion.answer_6 : null,
+        gridQuestion.impossible_7 ? gridQuestion.answer_7 : null,
+        gridQuestion.impossible_8 ? gridQuestion.answer_8 : null,
+        gridQuestion.impossible_9 ? gridQuestion.answer_9 : null,
+      ].filter(Boolean);
+
+      console.log(`🚀 Correct Impossible Answers:`, impossibleAnswers);
+      console.log(`✅ Correct Answer:`, gridQuestion.answer_1);
+
+      p.selectedAnswers.forEach((answer) => {
+        if (impossibleAnswers.includes(answer)) {
+          scoreChange += 10; // ✅ Correct Impossible Answer
+          correctSelections++;
+        } else if (answer === gridQuestion.answer_1) {
+          scoreChange -= 30; // ❌ Selected the correct answer as impossible
+          incorrectPenalty++;
+        } else {
+          incorrectSelections++;
+        }
+      });
+
+      console.log(`🔢 Score Change for ${p.name}: ${scoreChange} points`);
+      p.points += scoreChange; // ✅ Apply score change
+
+      // ✅ Emit round results for each player
+      io.emit("gridRoundResults", {
+        userId: p.userId,
+        scoreChange,
+        correctSelections,
+        incorrectSelections,
+        incorrectPenalty,
+      });
+
+      console.log(`📊 Updated Player Score for ${p.name}: ${p.points} points`);
+    });
+
+    // ✅ Emit `updatePlayers` to refresh leaderboard
+    io.emit("updatePlayers", players);
+    // ✅ Reset all player submission status for the next round
+    players = players.map((p) => ({ ...p, hasSubmittedGrid: false }));
+
+    console.log("🏁 Moving to next round...");
     io.emit("roundTransition", { nextRound: 3 });
+  } else {
+    console.log(
+      `⏳ Waiting for all players to submit... (${
+        players.filter((p) => !p.hasSubmittedGrid).length
+      } remaining)`
+    );
   }
 }
 
