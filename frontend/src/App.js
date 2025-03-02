@@ -103,39 +103,39 @@ function App() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen text-white p-6">
-      <h1 className="text-8xl font-bold mb-6 text-yellow-200 text-center">
-        Impossible Online
+      <h1 className="text-8xl font-extrabold mb-6 text-yellow-300 text-center animate-pulse drop-shadow-[0_0_20px_rgba(255,255,0,0.7)]">
+        🎇 Impossible Online 🎇
       </h1>
       {!joined ? (
-        <div className="p-6 rounded-lg shadow-lg text-black w-1/3 bg-gray-100 border-4 border-yellow-500">
+        <div className="p-6 rounded-xl shadow-xl text-black w-1/3 bg-gray-100 border-8 border-yellow-500 animate-fadeIn">
           <input
             type="text"
             placeholder="Enter your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-4 py-2 mb-4 border-2 border-gray-700 rounded-md text-xl text-center focus:ring-2 focus:ring-yellow-500"
+            className="w-full px-4 py-3 mb-4 border-4 border-gray-700 rounded-xl text-xl text-center focus:ring-4 focus:ring-yellow-500"
           />
           <button
             onClick={joinGame}
-            className="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold text-xl py-2 px-4 rounded-lg transition duration-300"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-2xl py-3 px-5 rounded-xl transition transform hover:scale-105 shadow-md"
           >
-            Join Game
+            🚀 Join Game
           </button>
         </div>
       ) : !gameStarted ? (
-        <div className="w-full max-w-md bg-gray-100 p-6 rounded-lg shadow-lg text-black border-4 border-yellow-500">
-          <h2 className="text-3xl font-bold mb-4 text-center text-blue-800">
-            Players
+        <div className="w-full max-w-md bg-gray-900 p-6 rounded-xl shadow-xl text-white border-8 border-yellow-500 animate-fadeIn">
+          <h2 className="text-4xl font-bold mb-4 text-center text-blue-300">
+            🏆 Players
           </h2>
           <ul className="space-y-3">
             {players.map((player) => (
               <li
-                key={player.id}
-                className={`flex items-center justify-between p-3 rounded-lg text-xl font-semibold shadow-md ${
+                key={player.userId}
+                className={`flex items-center justify-between p-4 rounded-lg text-xl font-semibold shadow-lg ${
                   player.ready
-                    ? "bg-green-500 text-white"
-                    : "bg-gray-300 text-black"
-                } transition duration-300`}
+                    ? "bg-green-600 text-white"
+                    : "bg-gray-700 text-white"
+                }`}
               >
                 <span>{player.name}</span>
                 <span className="text-lg font-bold">{player.points} pts</span>
@@ -146,33 +146,33 @@ function App() {
           {!ready && (
             <button
               onClick={markReady}
-              className="w-full mt-4 bg-green-700 hover:bg-green-800 text-white font-bold py-2 px-4 rounded-lg transition duration-300"
+              className="w-full mt-4 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-5 rounded-xl transition transform hover:scale-105 shadow-md"
             >
-              I'm Ready!
+              ✅ I'm Ready!
             </button>
           )}
         </div>
       ) : (
-        <div className="w-full max-w-6xl bg-gray-300 p-4 rounded-lg shadow-lg text-black border-4 border-yellow-500">
+        <div className="w-full max-w-6xl bg-gray-900 p-6 rounded-xl shadow-xl text-white border-8 border-yellow-500">
           <div className="flex justify-between">
-            <div className="w-1/3 p-4 rounded-lg shadow-md text-black border-2 border-black bg-red-200">
-              <h3 className="text-2xl font-bold text-center mb-3">
+            <div className="w-1/3 p-4 rounded-xl shadow-md text-white bg-black border-2">
+              <h3 className="text-4xl font-bold text-center mb-3 text-yellow-300">
                 🏆 Leaderboard
               </h3>
-              <ul className="space-y-2">
+              <ul className="space-y-3">
                 {players
                   .sort((a, b) => b.points - a.points)
                   .map((player, index) => (
                     <li
-                      key={player.id}
-                      className={`flex justify-between p-3 rounded-md font-bold ${
+                      key={player.userId}
+                      className={`flex justify-between p-4 rounded-lg font-bold ${
                         index === 0
                           ? "bg-yellow-400 text-black"
                           : index === 1
                           ? "bg-gray-400"
                           : index === 2
                           ? "bg-orange-400"
-                          : "bg-gray-300"
+                          : "bg-gray-700"
                       }`}
                     >
                       <span>{player.name}</span>
@@ -184,15 +184,12 @@ function App() {
             {round === 2 && (
               <div className="w-2/3 p-4 border-2 border-gray-700 bg-yellow-200 mx-4">
                 <div className="text-center mb-4">
-                  <h2 className="text-3xl font-bold text-blue-700">
-                    Grid round! Round {2}
-                  </h2>
                   <GridRound userId={userId} />
                 </div>
               </div>
             )}
             {round === 1 && (
-              <div className="w-2/3 p-4 border-2 border-gray-700 bg-yellow-200 mx-4">
+              <div className="w-2/3 p-4 border-2 border-gray-700 bg-purple-300 mx-4">
                 <div className="text-center mb-4">
                   <h2 className="text-3xl font-bold text-blue-700">
                     Round {round}: Question {questionNumber} / 15
@@ -216,7 +213,7 @@ function App() {
                   </p>
                 ) : (
                   <>
-                    <h2 className="text-2xl font-bold mb-6 text-center">
+                    <h2 className="text-4xl text-black font-bold mb-6 text-center">
                       {question?.question_text}
                     </h2>
                     {selectedAnswer && (

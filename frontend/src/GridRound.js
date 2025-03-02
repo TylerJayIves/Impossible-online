@@ -4,63 +4,50 @@ import io from "socket.io-client";
 const socket = io("http://localhost:5000");
 
 function GridRound({ userId }) {
-  // ✅ Accept userId as a prop
-  const [question, setQuestion] = useState(""); // Store the question text
-  const [answers, setAnswers] = useState([]); // Store shuffled answers
+  const [question, setQuestion] = useState("");
+  const [answers, setAnswers] = useState([]);
   const [selectedAnswers, setSelectedAnswers] = useState([]);
   const [round, setRound] = useState(2);
   const [players, setPlayers] = useState([]);
   const [results, setResults] = useState(null);
-  const [hasSubmitted, setHasSubmitted] = useState(false); // ✅ Track submission state
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [showResults, setShowResults] = useState(false); // ✅ Show results screen
 
   useEffect(() => {
-    // 🎯 Listen for new Grid Question
     socket.on("newGridQuestion", (data) => {
-      console.log("📥 Received Grid Question Event:", data);
-      if (
-        !data ||
-        !data.question ||
-        !data.answers ||
-        data.answers.length === 0
-      ) {
-        console.error("❌ Invalid Grid Question Data Received:", data);
-        return;
-      }
-
       setQuestion(data.question);
       setAnswers(data.answers);
       setRound(data.round);
-      setSelectedAnswers([]); // Reset previous selections
-      setResults(null);
-      setHasSubmitted(false); // ✅ Reset submission state when a new question arrives
+      setSelectedAnswers([]);
+      setResults([]);
+      setHasSubmitted(false);
+      setShowResults(false);
     });
 
-    // 🎯 Listen for updated players list
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
     });
 
-    // 🎯 Listen for Grid Round results (score changes)
-    socket.on(
-      "gridRoundResults",
-      ({ playerId, scoreChange, correctSelections, incorrectSelections }) => {
-        if (userId === playerId) {
-          setResults({ scoreChange, correctSelections, incorrectSelections });
-        }
-      }
-    );
+    socket.on("gridRoundResults", (resultsList) => {
+      setResults(resultsList);
+      setShowResults(true);
+
+      setTimeout(() => {
+        setShowResults(false);
+      }, 5000);
+    });
 
     return () => {
       socket.off("newGridQuestion");
       socket.off("updatePlayers");
       socket.off("gridRoundResults");
     };
-  }, [userId]); // ✅ Dependency ensures it updates if `userId` changes
+  }, [userId]);
 
   const selectAnswer = (answer) => {
     if (selectedAnswers.length < 5 && !selectedAnswers.includes(answer)) {
       setSelectedAnswers([...selectedAnswers, answer]);
-      socket.emit("selectGridAnswer", { playerId: userId, answer }); // ✅ Use userId
+      socket.emit("selectGridAnswer", { playerId: userId, answer });
       console.log(`✅ Selected Answer: ${answer}`);
     }
   };
@@ -81,60 +68,115 @@ function GridRound({ userId }) {
       return;
     }
 
-    setHasSubmitted(true); // ✅ Prevent duplicate submissions
-
+    setHasSubmitted(true);
     console.log("📤 Submitting Selected Answers:", selectedAnswers);
-    socket.emit("submitGridAnswers", { userId, answers: selectedAnswers }); // ✅ Send userId
+    socket.emit("submitGridAnswers", { userId, answers: selectedAnswers });
   };
 
   return (
     <div className="flex flex-col items-center p-6">
-      <h2 className="text-3xl font-bold mb-4 text-blue-700">
-        Round {round}: The Grid
+      {/* 🎇 Game Show Style Title */}
+      <h2 className="text-5xl font-bold mb-4 text-black animate-pulse drop-shadow-lg">
+        🎯 Round {round}: The Grid
       </h2>
-      <p className="text-lg font-semibold">
+      <p className="text-xl font-semibold text-white bg-gray-800 px-6 py-3 rounded-lg shadow-lg">
         {question || "❌ No question received!"}
       </p>
-      <p>Select 5 Impossible Answers:</p>
+      <p className="text-4xl text-black font-bold mt-3">
+        Select{" "}
+        <span className="font-bold text-red-500 text-3xl">
+          5 Impossible Answers
+        </span>
+        :
+      </p>
 
-      <div className="grid grid-cols-3 gap-4 mt-4">
+      {/* 🎯 Grid Answer Section */}
+      <div className="grid grid-cols-3 gap-6 mt-6">
         {answers.length > 0 ? (
           answers.map((answer, index) => (
             <button
               key={index}
-              className={`p-3 border rounded-lg text-lg font-bold ${
+              className={`transition duration-300 ease-in-out p-4 border-4 font-extrabold text-xl rounded-xl shadow-md transform ${
                 selectedAnswers.includes(answer)
-                  ? "bg-red-500 text-white"
-                  : "bg-gray-300"
+                  ? "bg-red-600 text-white border-red-300 scale-105 animate-pulse shadow-red-500"
+                  : "bg-gray-800 text-yellow-300 border-gray-600 hover:bg-yellow-400 hover:text-black hover:scale-110 hover:shadow-lg"
               }`}
               onClick={() => selectAnswer(answer)}
-              disabled={selectedAnswers.length >= 5 || hasSubmitted} // ✅ Disable selection after submission
+              disabled={selectedAnswers.length >= 5 || hasSubmitted}
             >
               {answer}
             </button>
           ))
         ) : (
-          <p className="text-red-500 font-bold">❌ No answers available!</p>
+          <p className="text-red-500 font-bold text-xl">
+            ❌ No answers available!
+          </p>
         )}
       </div>
 
+      {showResults && results.length > 0 && (
+        <div className="fixed inset-0 bg-black bg-opacity-80 flex flex-col items-center justify-center p-8 z-50 animate-fadeIn">
+          <div className="bg-gray-900 border-8 border-yellow-500 p-6 rounded-xl text-center shadow-2xl">
+            <h2 className="text-4xl font-bold text-yellow-300 mb-4">
+              🎇 Grid Round Results 🎇
+            </h2>
+            {results.map((res, index) => (
+              <div key={index} className="mb-4">
+                <p className="text-2xl text-white">
+                  {players.find((p) => p.userId === res.userId)?.name ||
+                    "Player"}
+                  :
+                </p>
+                <p className="text-green-400 text-xl">
+                  {res.correctSelections} ✅ | {res.incorrectSelections} ❌
+                </p>
+                <p className="text-yellow-300 font-bold text-xl">
+                  Score Change: {res.scoreChange} Points
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {/* 🚀 Submit Button */}
       <button
-        className={`mt-4 p-2 rounded-lg font-bold ${
+        className={`mt-6 px-6 py-3 text-xl font-bold rounded-xl transform transition duration-300 ease-in-out ${
           selectedAnswers.length === 5 && !hasSubmitted
-            ? "bg-green-600 text-white"
-            : "bg-gray-400 text-black cursor-not-allowed"
+            ? "bg-green-500 text-white hover:bg-green-700 hover:scale-105 shadow-lg shadow-green-500"
+            : "bg-gray-500 text-black cursor-not-allowed"
         }`}
         onClick={submitAnswers}
-        disabled={selectedAnswers.length !== 5 || hasSubmitted} // ✅ Disable after submission
+        disabled={selectedAnswers.length !== 5 || hasSubmitted}
       >
-        {hasSubmitted ? "Submitted ✅" : "Submit Answers"}
+        {hasSubmitted ? "✅ Answers Locked In!" : "🚀 Submit Answers"}
       </button>
 
-      {results !== null && (
-        <p className="mt-4 text-lg font-bold">
-          {results.correctSelections} ✅ | {results.incorrectSelections} ❌ |
-          Score: {results.scoreChange}
-        </p>
+      {/* 🎆 Grid Round Results Screen (Shows after scores are calculated) */}
+      {showResults && results !== null && (
+        <div className="fixed inset-0 bg-black bg-opacity-80 flex flex-col items-center justify-center p-8 z-50 animate-fadeIn">
+          <div className="bg-gray-900 border-8 border-yellow-500 p-6 rounded-xl text-center shadow-2xl">
+            <h2 className="text-4xl font-bold text-yellow-300 mb-4">
+              🎇 Grid Round Results 🎇
+            </h2>
+            <p className="text-2xl text-white">
+              Correct Selections:{" "}
+              <span className="text-green-400 font-bold">
+                {results.correctSelections}
+              </span>{" "}
+              ✅
+            </p>
+            <p className="text-2xl text-white">
+              Incorrect Selections:{" "}
+              <span className="text-red-400 font-bold">
+                {results.incorrectSelections}
+              </span>{" "}
+              ❌
+            </p>
+            <p className="text-2xl text-yellow-300 font-bold mt-4">
+              Score Change: {results.scoreChange} Points
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );

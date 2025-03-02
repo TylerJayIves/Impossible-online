@@ -128,7 +128,6 @@ function processGridAnswers(io, players, userId, selectedAnswers) {
   );
 
   let playerIndex = players.findIndex((p) => p.userId === userId);
-
   if (playerIndex === -1) {
     console.log(`❌ Player not found: ${userId}`);
     return;
@@ -157,6 +156,8 @@ function processGridAnswers(io, players, userId, selectedAnswers) {
     );
 
     // ✅ Calculate scores for all players at the same time
+    let results = [];
+
     players.forEach((p) => {
       let scoreChange = 0;
       let correctSelections = 0;
@@ -193,8 +194,8 @@ function processGridAnswers(io, players, userId, selectedAnswers) {
       console.log(`🔢 Score Change for ${p.name}: ${scoreChange} points`);
       p.points += scoreChange; // ✅ Apply score change
 
-      // ✅ Emit round results for each player
-      io.emit("gridRoundResults", {
+      // ✅ Store results for frontend
+      results.push({
         userId: p.userId,
         scoreChange,
         correctSelections,
@@ -205,13 +206,18 @@ function processGridAnswers(io, players, userId, selectedAnswers) {
       console.log(`📊 Updated Player Score for ${p.name}: ${p.points} points`);
     });
 
+    // ✅ Emit **all results at once** to ensure players see them at the same time
+    io.emit("gridRoundResults", results);
+
     // ✅ Emit `updatePlayers` to refresh leaderboard
     io.emit("updatePlayers", players);
-    // ✅ Reset all player submission status for the next round
-    players = players.map((p) => ({ ...p, hasSubmittedGrid: false }));
 
-    console.log("🏁 Moving to next round...");
-    io.emit("roundTransition", { nextRound: 3 });
+    // ✅ **Wait 5 seconds before moving to next round** so players can see results
+    setTimeout(() => {
+      console.log("🏁 Moving to next round...");
+      players = players.map((p) => ({ ...p, hasSubmittedGrid: false }));
+      io.emit("roundTransition", { nextRound: 3 });
+    }, 5000);
   } else {
     console.log(
       `⏳ Waiting for all players to submit... (${
