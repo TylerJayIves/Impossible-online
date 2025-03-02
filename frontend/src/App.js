@@ -66,7 +66,6 @@ function App() {
     socket.on("roundTransition", ({ nextRound }) => {
       setRound(nextRound);
       setQuestionNumber(0);
-      console.log(round);
     });
 
     // ✅ Cleanup function to prevent memory leaks
@@ -101,11 +100,23 @@ function App() {
     }
   };
 
+  const resetServer = () => {
+    if (window.confirm("Are you sure you want to reset the game?")) {
+      socket.emit("resetServer");
+    }
+  };
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen text-white p-6">
       <h1 className="text-8xl font-extrabold mb-6 text-yellow-300 text-center animate-pulse drop-shadow-[0_0_20px_rgba(255,255,0,0.7)]">
         🎇 Impossible Online 🎇
       </h1>
+      <button
+        onClick={resetServer}
+        className="absolute top-4 right-4 bg-red-600 hover:bg-red-700 text-white font-bold text-xl py-2 px-4 rounded-lg transition transform hover:scale-105 shadow-md"
+      >
+        🔄 Reset Server
+      </button>
       {!joined ? (
         <div className="p-6 rounded-xl shadow-xl text-black w-1/3 bg-gray-100 border-8 border-yellow-500 animate-fadeIn">
           <input

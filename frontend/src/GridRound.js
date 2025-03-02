@@ -48,7 +48,6 @@ function GridRound({ userId }) {
     if (selectedAnswers.length < 5 && !selectedAnswers.includes(answer)) {
       setSelectedAnswers([...selectedAnswers, answer]);
       socket.emit("selectGridAnswer", { playerId: userId, answer });
-      console.log(`✅ Selected Answer: ${answer}`);
     }
   };
 
@@ -69,7 +68,6 @@ function GridRound({ userId }) {
     }
 
     setHasSubmitted(true);
-    console.log("📤 Submitting Selected Answers:", selectedAnswers);
     socket.emit("submitGridAnswers", { userId, answers: selectedAnswers });
   };
 
