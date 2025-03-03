@@ -27,14 +27,11 @@ function GridRound({ userId }) {
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
     });
-
-    socket.on("gridRoundResults", (resultsList) => {
-      setResults(resultsList);
-      setShowResults(true);
-
-      setTimeout(() => {
-        setShowResults(false);
-      }, 5000);
+    socket.on("gridRoundResults", (data) => {
+      setResults(data.results);
+      setPlayers(data.players);
+      console.log("Data Object =", data);
+      setShowResults(true); // ✅ Keep results screen open
     });
 
     return () => {

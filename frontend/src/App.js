@@ -219,7 +219,7 @@ function App() {
                     )}
                   </>
                 ) : blocked ? ( // ✅ Show blocked message
-                  <p className="flex justify-center items-center text-center text-red-600 font-bold text-3xl h-full">
+                  <p className="flex justify-center items-center text-center text-red-600 font-bold text-3xl mt-8">
                     🚫 You are blocked from answering this round!
                   </p>
                 ) : (

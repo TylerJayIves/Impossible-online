@@ -162,7 +162,20 @@ function processGridAnswers(io, players, userId, selectedAnswers) {
     });
 
     // ✅ Emit **all results at once** to ensure players see them at the same time
-    io.emit("gridRoundResults", results);
+    io.emit("gridRoundResults", {
+      results: results,
+      players: players.map((p) => ({
+        userId: p.userId,
+        name: p.name,
+        points: p.points,
+        correctSelections:
+          results.find((r) => r.userId === p.userId)?.correctSelections || 0,
+        incorrectSelections:
+          results.find((r) => r.userId === p.userId)?.incorrectSelections || 0,
+        scoreChange:
+          results.find((r) => r.userId === p.userId)?.scoreChange || 0,
+      })),
+    });
 
     // ✅ Emit `updatePlayers` to refresh leaderboard
     io.emit("updatePlayers", players);
