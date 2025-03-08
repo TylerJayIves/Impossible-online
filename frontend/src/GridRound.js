@@ -15,31 +15,38 @@ function GridRound({ userId }) {
 
   useEffect(() => {
     socket.on("newGridQuestion", (data) => {
+      console.log("🟢 Received new grid question:", data);
+
       setQuestion(data.question);
       setAnswers(data.answers);
       setRound(data.round);
+
+      // ✅ Reset selected answers to prevent auto-resubmission
       setSelectedAnswers([]);
-      setResults([]);
       setHasSubmitted(false);
+
+      setResults([]);
       setShowResults(false);
     });
 
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
     });
+
     socket.on("gridRoundResults", (data) => {
       setResults(data.results);
       setPlayers(data.players);
       console.log("Data Object =", data);
-      setShowResults(true); // ✅ Keep results screen open
+      setShowResults(true);
     });
 
+    // ✅ Cleanup function
     return () => {
       socket.off("newGridQuestion");
       socket.off("updatePlayers");
       socket.off("gridRoundResults");
     };
-  }, [userId]);
+  }, [userId]); // ✅ Correctly closing `useEffect`
 
   const selectAnswer = (answer) => {
     if (selectedAnswers.length < 5 && !selectedAnswers.includes(answer)) {
@@ -49,6 +56,8 @@ function GridRound({ userId }) {
   };
 
   const submitAnswers = () => {
+    console.log("🚀 Attempting to submit answers:", selectedAnswers);
+
     if (!userId) {
       console.error("❌ Cannot submit answers: userId is undefined.");
       return;
