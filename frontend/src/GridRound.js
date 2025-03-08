@@ -18,9 +18,12 @@ function GridRound({ userId }) {
       setQuestion(data.question);
       setAnswers(data.answers);
       setRound(data.round);
+
+      // ✅ Reset selected answers to prevent auto-resubmission
       setSelectedAnswers([]);
-      setResults([]);
       setHasSubmitted(false);
+
+      setResults([]);
       setShowResults(false);
     });
 
@@ -28,21 +31,19 @@ function GridRound({ userId }) {
       setPlayers(playersList);
     });
 
-    socket.on("gridRoundResults", (resultsList) => {
-      setResults(resultsList);
+    socket.on("gridRoundResults", (data) => {
+      setResults(data.results);
+      setPlayers(data.players);
       setShowResults(true);
-
-      setTimeout(() => {
-        setShowResults(false);
-      }, 5000);
     });
 
+    // ✅ Cleanup function
     return () => {
       socket.off("newGridQuestion");
       socket.off("updatePlayers");
       socket.off("gridRoundResults");
     };
-  }, [userId]);
+  }, [userId]); // ✅ Correctly closing `useEffect`
 
   const selectAnswer = (answer) => {
     if (selectedAnswers.length < 5 && !selectedAnswers.includes(answer)) {
@@ -73,7 +74,6 @@ function GridRound({ userId }) {
 
   return (
     <div className="flex flex-col items-center p-6">
-      {/* 🎇 Game Show Style Title */}
       <h2 className="text-5xl font-bold mb-4 text-black animate-pulse drop-shadow-lg">
         🎯 Round {round}: The Grid
       </h2>
@@ -112,30 +112,6 @@ function GridRound({ userId }) {
         )}
       </div>
 
-      {showResults && results.length > 0 && (
-        <div className="fixed inset-0 bg-black bg-opacity-80 flex flex-col items-center justify-center p-8 z-50 animate-fadeIn">
-          <div className="bg-gray-900 border-8 border-yellow-500 p-6 rounded-xl text-center shadow-2xl">
-            <h2 className="text-4xl font-bold text-yellow-300 mb-4">
-              🎇 Grid Round Results 🎇
-            </h2>
-            {results.map((res, index) => (
-              <div key={index} className="mb-4">
-                <p className="text-2xl text-white">
-                  {players.find((p) => p.userId === res.userId)?.name ||
-                    "Player"}
-                  :
-                </p>
-                <p className="text-green-400 text-xl">
-                  {res.correctSelections} ✅ | {res.incorrectSelections} ❌
-                </p>
-                <p className="text-yellow-300 font-bold text-xl">
-                  Score Change: {res.scoreChange} Points
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
       {/* 🚀 Submit Button */}
       <button
         className={`mt-6 px-6 py-3 text-xl font-bold rounded-xl transform transition duration-300 ease-in-out ${
@@ -152,27 +128,34 @@ function GridRound({ userId }) {
       {/* 🎆 Grid Round Results Screen (Shows after scores are calculated) */}
       {showResults && results !== null && (
         <div className="fixed inset-0 bg-black bg-opacity-80 flex flex-col items-center justify-center p-8 z-50 animate-fadeIn">
-          <div className="bg-gray-900 border-8 border-yellow-500 p-6 rounded-xl text-center shadow-2xl">
+          <div className="bg-gray-900 border-8 border-yellow-500 px-10 py-4 rounded-xl text-center shadow-2xl">
             <h2 className="text-4xl font-bold text-yellow-300 mb-4">
-              🎇 Grid Round Results 🎇
+              Grid Round Results
             </h2>
-            <p className="text-2xl text-white">
-              Correct Selections:{" "}
-              <span className="text-green-400 font-bold">
-                {results.correctSelections}
-              </span>{" "}
-              ✅
-            </p>
-            <p className="text-2xl text-white">
-              Incorrect Selections:{" "}
-              <span className="text-red-400 font-bold">
-                {results.incorrectSelections}
-              </span>{" "}
-              ❌
-            </p>
-            <p className="text-2xl text-yellow-300 font-bold mt-4">
-              Score Change: {results.scoreChange} Points
-            </p>
+            {showResults && results.length > 0 ? (
+              results.map((res, index) => {
+                console.log("📌 Mapping over result:", res);
+                return (
+                  <div
+                    key={index}
+                    className="mb-4 border-4 border-orange-700 rounded-lg bg-slate-800 p-4"
+                  >
+                    <p className="text-4xl font-bold text-slate-200 mb-2">
+                      {players.find((p) => p.userId === res.userId)?.name ||
+                        "Player"}
+                    </p>
+                    <p className="text-blue-400 text-2xl mb-2">
+                      {res.correctSelections} ✅ | {res.incorrectSelections} ❌
+                    </p>
+                    <p className="text-green-200 font-bold text-3xl">
+                      Score Change: +{res.scoreChange}!
+                    </p>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="text-white">⚠️ No results found!</p>
+            )}
           </div>
         </div>
       )}

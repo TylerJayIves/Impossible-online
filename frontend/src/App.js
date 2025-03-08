@@ -17,6 +17,7 @@ function App() {
   const [round, setRound] = useState(1);
   const [questionNumber, setQuestionNumber] = useState(0);
   const [userId, setUserId] = useState(null); // ✅ Store userId
+
   useEffect(() => {
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
@@ -108,8 +109,8 @@ function App() {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen text-white p-6">
-      <h1 className="text-8xl font-extrabold mb-6 text-yellow-300 text-center animate-pulse drop-shadow-[0_0_20px_rgba(255,255,0,0.7)]">
-        🎇 Impossible Online 🎇
+      <h1 className="text-7xl font-extrabold mb-12 text-red-600 text-center">
+        Impossible Online
       </h1>
       <button
         onClick={resetServer}
@@ -219,7 +220,7 @@ function App() {
                     )}
                   </>
                 ) : blocked ? ( // ✅ Show blocked message
-                  <p className="flex justify-center items-center text-center text-red-600 font-bold text-3xl h-full">
+                  <p className="flex justify-center items-center text-center text-red-600 font-bold text-3xl mt-8">
                     🚫 You are blocked from answering this round!
                   </p>
                 ) : (

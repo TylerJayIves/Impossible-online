@@ -145,7 +145,7 @@ function startRound2() {
 }
 async function sendNewQuestion() {
   // Check if we've reached the end of Round 1
-  if (currentRound === 1 && questionCount >= 3) {
+  if (currentRound === 1 && questionCount >= 2) {
     // SWITCHED TO 3 FOR DEBUGGING, REMEMBER TO RETURN TO 15!!!!!!! 27/02/2025
     startRound2();
     return;
