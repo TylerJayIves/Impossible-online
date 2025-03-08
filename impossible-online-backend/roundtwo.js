@@ -5,7 +5,7 @@ let gridQuestion = null;
 let currentRound = 2;
 let gridQuestionCount = 0;
 
-const GRID_QUESTION_LIMIT = 3;
+const GRID_QUESTION_LIMIT = 80;
 
 function setupGridRound(io, playerList) {
   players = playerList;

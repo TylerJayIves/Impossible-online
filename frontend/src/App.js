@@ -17,6 +17,7 @@ function App() {
   const [round, setRound] = useState(1);
   const [questionNumber, setQuestionNumber] = useState(0);
   const [userId, setUserId] = useState(null); // ✅ Store userId
+
   useEffect(() => {
     socket.on("updatePlayers", (playersList) => {
       setPlayers(playersList);
