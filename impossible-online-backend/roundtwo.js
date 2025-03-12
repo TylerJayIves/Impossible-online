@@ -106,7 +106,7 @@ async function sendGridQuestion(io) {
 
     // ✅ Emit the new question
     io.emit("newGridQuestion", {
-      question: gridQuestion.question,
+      question: gridQuestion.question_part_1,
       answers: formattedAnswers,
       impossible_answers: [
         gridQuestion.impossible_1 ? gridQuestion.answer_1 : null,

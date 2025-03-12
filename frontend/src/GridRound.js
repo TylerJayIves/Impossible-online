@@ -85,7 +85,6 @@ function GridRound({ userId }) {
         <span className="font-bold text-red-500 text-3xl">
           5 Impossible Answers
         </span>
-        :
       </p>
 
       {/* 🎯 Grid Answer Section */}
