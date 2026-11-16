@@ -1,0 +1,145 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const { Room } = require("../game/Room");
+const { QuestionBank, fromDbRows } = require("../game/questionBank");
+
+const bank = new QuestionBank();
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function makeRoom() {
+  const room = new Room({ code: "TEST", bank, timingScale: 0.01 });
+  room.timings.botMinDelay = 5;
+  return room;
+}
+
+async function until(fn, timeout = 20000) {
+  const start = Date.now();
+  while (!fn()) {
+    if (Date.now() - start > timeout) throw new Error("timed out");
+    await wait(5);
+  }
+}
+
+test("built-in question bank is well formed", () => {
+  const texts = new Set();
+  for (const q of bank.qualifiers) {
+    const opts = [q.correct, ...q.wrong, q.impossible];
+    assert.strictEqual(new Set(opts).size, opts.length, `duplicate option in: ${q.text}`);
+    assert.ok(!texts.has(q.text), `duplicate question: ${q.text}`);
+    texts.add(q.text);
+  }
+  for (const g of bank.grids) {
+    assert.strictEqual(g.tiles.length, 9, g.category);
+    assert.strictEqual(g.tiles.filter((t) => t.impossible).length, 5, g.category);
+    assert.strictEqual(new Set(g.tiles.map((t) => t.text)).size, 9, g.category);
+  }
+  assert.ok(bank.qualifiers.filter((q) => q.hard).length >= 10);
+});
+
+test("database rows are normalised", () => {
+  const { qualifiers, grids } = fromDbRows(
+    [{ id: 1, question_text: "Q?", correct_answer: "A", wrong_answers: "{B,C}", impossible_answer: "X" }],
+    [{ id: 2, question: "Cat", answer_1: "a", impossible_1: true, answer_2: "b", answer_3: "c", answer_4: "d" }]
+  );
+  assert.deepStrictEqual(qualifiers[0].wrong, ["B", "C"]);
+  assert.strictEqual(grids[0].tiles.length, 4);
+});
+
+test("answers are hidden until the reveal", async () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "Alice", socketId: "s1" });
+  room.addBot("human-token-1");
+  room.start("human-token-1");
+  await until(() => room.phase === "r1_question");
+  const view = room.viewFor("human-token-1");
+  const json = JSON.stringify(view);
+  assert.deepStrictEqual(Object.keys(view.question).sort(), ["hard", "options", "text"], "answer key leaked");
+  assert.strictEqual(view.reveal, null);
+  assert.strictEqual(view.question.options.length, 3);
+  assert.ok(!json.includes("human-token-1"), "secret token leaked");
+  room.destroy();
+});
+
+test("impossible answer costs points and freezes you for the next question", async () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "Alice", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Bob", socketId: "s2" });
+  room.start("human-token-1");
+  await until(() => room.phase === "r1_question");
+  room.answer("human-token-1", room.question.impossible);
+  room.answer("human-token-2", room.question.correct);
+  await until(() => room.phase === "r1_reveal");
+  const alice = room.players.get("human-token-1");
+  const bob = room.players.get("human-token-2");
+  assert.strictEqual(alice.score, -100);
+  assert.ok(bob.score >= 100);
+  await until(() => room.phase === "r1_question");
+  assert.strictEqual(alice.frozen, true);
+  assert.ok(room.answer("human-token-1", room.question.correct).error);
+  room.destroy();
+});
+
+test("a full game with bots reaches a champion and a prize", async () => {
+  for (let run = 0; run < 5; run++) {
+    const room = makeRoom();
+    room.settings.qualifierQuestions = 4;
+    room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+    for (let i = 0; i < 4; i++) room.addBot("human-token-1");
+    assert.ok(room.start("human-token-1").ok);
+    const seen = new Set();
+    await until(() => {
+      seen.add(room.phase);
+      return room.phase === "game_over";
+    });
+    for (const phase of ["r1_question", "r1_summary", "grid_play", "grid_reveal", "final_question", "jackpot_decision"]) {
+      assert.ok(seen.has(phase), `never reached ${phase}`);
+    }
+    const view = room.viewFor("human-token-1");
+    assert.ok(view.champion);
+    assert.strictEqual(view.standings[0], view.champion);
+    assert.ok(view.prize !== null);
+    assert.ok(room.playAgain("human-token-1").ok);
+    assert.strictEqual(room.phase, "lobby");
+    room.destroy();
+  }
+});
+
+test("grid: impossible tiles pay out, a possible tile busts", async () => {
+  const room = makeRoom();
+  room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
+  room.join({ token: "human-token-1", name: "A", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "B", socketId: "s2" });
+  room.start("human-token-1");
+  await until(() => room.phase === "grid_play");
+  const tiles = room.grid.tiles;
+  const imp = tiles.map((t, i) => (t.impossible ? i : -1)).filter((i) => i >= 0);
+  const pos = tiles.map((t, i) => (!t.impossible ? i : -1)).filter((i) => i >= 0);
+  const before1 = room.players.get("human-token-1").score;
+  const before2 = room.players.get("human-token-2").score;
+  room.gridPick("human-token-1", imp[0]);
+  room.gridPick("human-token-1", imp[1]);
+  room.gridBank("human-token-1");
+  room.gridPick("human-token-2", imp[0]);
+  room.gridPick("human-token-2", pos[0]);
+  assert.strictEqual(room.players.get("human-token-2").grid.status, "bust");
+  await until(() => room.phase === "grid_reveal");
+  assert.strictEqual(room.players.get("human-token-1").score - before1, 200);
+  assert.strictEqual(room.players.get("human-token-2").score - before2, 0);
+  assert.strictEqual(room.pot, 200);
+  room.destroy();
+});
+
+test("reconnecting keeps your place; lobby drops absent players", async () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "A", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "B", socketId: "s2" });
+  room.disconnect("human-token-1");
+  assert.strictEqual(room.hostId, room.players.get("human-token-2").id, "host should migrate");
+  room.join({ token: "human-token-1", socketId: "s3" });
+  assert.strictEqual(room.players.size, 2);
+  room.disconnect("human-token-2");
+  await wait(room.timings.lobbyDisconnectGrace + 30);
+  assert.strictEqual(room.players.size, 1);
+  room.destroy();
+});

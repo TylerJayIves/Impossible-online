@@ -1,0 +1,18 @@
+[
+  { "category": "Planets in our Solar System", "valid": ["Mercury", "Venus", "Saturn", "Neptune"], "impossible": ["The Sun", "The Moon", "Sirius", "Halley's Comet", "Ganymede"] },
+  { "category": "Countries that share a land border with France", "valid": ["Spain", "Belgium", "Germany", "Switzerland"], "impossible": ["Portugal", "Austria", "Denmark", "Poland", "Czech Republic"] },
+  { "category": "Noble gases", "valid": ["Helium", "Neon", "Argon", "Krypton"], "impossible": ["Oxygen", "Nitrogen", "Hydrogen", "Chlorine", "Carbon"] },
+  { "category": "Mammals", "valid": ["Dolphin", "Bat", "Platypus", "Elephant"], "impossible": ["Shark", "Penguin", "Crocodile", "Octopus", "Salmon"] },
+  { "category": "Plays by William Shakespeare", "valid": ["Macbeth", "Othello", "The Tempest", "Twelfth Night"], "impossible": ["Pride and Prejudice", "Great Expectations", "Waiting for Godot", "Death of a Salesman", "The Importance of Being Earnest"] },
+  { "category": "Prime numbers", "valid": ["2", "13", "29", "41"], "impossible": ["1", "9", "15", "21", "51"] },
+  { "category": "Capital cities", "valid": ["Ottawa", "Canberra", "Nairobi", "Lima"], "impossible": ["Sydney", "Toronto", "New York", "Istanbul", "Rio de Janeiro"] },
+  { "category": "Members of The Beatles", "valid": ["John Lennon", "Paul McCartney", "George Harrison", "Ringo Starr"], "impossible": ["Mick Jagger", "Freddie Mercury", "Elton John", "David Bowie", "Keith Richards"] },
+  { "category": "Cities that have hosted the Summer Olympics", "valid": ["London", "Sydney", "Tokyo", "Barcelona"], "impossible": ["Lisbon", "Dublin", "Cairo", "Toronto", "Edinburgh"] },
+  { "category": "Things from the Harry Potter books", "valid": ["Hogwarts", "Quidditch", "Hedwig", "Dumbledore"], "impossible": ["Gandalf", "Aslan", "Darth Vader", "Frodo", "Sherlock Holmes"] },
+  { "category": "Bones in the human body", "valid": ["Femur", "Tibia", "Ulna", "Clavicle"], "impossible": ["Aorta", "Pancreas", "Tonsil", "Bicep", "Cornea"] },
+  { "category": "Anagrams of the word LISTEN", "valid": ["SILENT", "ENLIST", "TINSEL", "INLETS"], "impossible": ["TONSIL", "LISTED", "STOLEN", "LENTILS", "SPLINT"] },
+  { "category": "Toppings on a classic Margherita pizza", "valid": ["Tomato", "Mozzarella", "Basil", "Olive oil"], "impossible": ["Pineapple", "Pepperoni", "Mushrooms", "Ham", "Anchovies"] },
+  { "category": "Chess pieces", "valid": ["Knight", "Bishop", "Rook", "Pawn"], "impossible": ["Joker", "Ace", "Wizard", "Archer", "Jack"] },
+  { "category": "Programming languages", "valid": ["Python", "Rust", "JavaScript", "Haskell"], "impossible": ["Photoshop", "Excel", "Firefox", "Linux", "Bluetooth"] },
+  { "category": "Instruments found in a standard symphony orchestra", "valid": ["Violin", "Oboe", "Timpani", "Cello"], "impossible": ["Bagpipes", "Banjo", "Electric guitar", "Didgeridoo", "Sitar"] }
+]

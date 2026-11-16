@@ -1,0 +1,164 @@
+import React, { useEffect, useRef, useState } from "react";
+import { sfx } from "../lib/sound";
+
+export const money = (n) => `£${Number(n || 0).toLocaleString("en-GB")}`;
+
+export function Logo({ size = "lg" }) {
+  const cls = size === "lg" ? "text-5xl sm:text-7xl" : "text-xl sm:text-2xl";
+  return (
+    <div className={`font-display leading-none tracking-tight ${cls}`}>
+      <span className="text-neon-pink title-glow">!</span>
+      <span className="text-white">MPOSSIBLE</span>
+      {size === "lg" && <div className="mt-2 text-center font-body text-base font-bold tracking-[0.6em] text-neon-cyan sm:text-xl">ONLINE</div>}
+    </div>
+  );
+}
+
+export function Avatar({ player, size = "md", ring = false }) {
+  const s = size === "lg" ? "h-14 w-14 text-3xl" : size === "sm" ? "h-7 w-7 text-base" : "h-10 w-10 text-xl";
+  return (
+    <span
+      title={player?.name}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-white/10 ${s} ${
+        ring ? "ring-2 ring-neon-gold" : ""
+      } ${player && !player.connected ? "opacity-40 grayscale" : ""}`}
+    >
+      {player?.avatar || "?"}
+    </span>
+  );
+}
+
+/** Countdown driven by the server's deadline, so every player sees the same clock. */
+export function Timer({ endsAt, duration, now, tick = false, className = "" }) {
+  const [left, setLeft] = useState(() => Math.max(0, endsAt - now()));
+  const lastSecond = useRef(null);
+
+  useEffect(() => {
+    if (!endsAt) return undefined;
+    const update = () => {
+      const ms = Math.max(0, endsAt - now());
+      setLeft(ms);
+      const sec = Math.ceil(ms / 1000);
+      if (tick && sec !== lastSecond.current && sec <= 5 && sec > 0) sfx.tick();
+      lastSecond.current = sec;
+    };
+    update();
+    const id = setInterval(update, 100);
+    return () => clearInterval(id);
+  }, [endsAt, now, tick]);
+
+  if (!endsAt || !duration) return null;
+  const pct = Math.max(0, Math.min(100, (left / duration) * 100));
+  const sec = Math.ceil(left / 1000);
+  const urgent = sec <= 5;
+  return (
+    <div className={`w-full ${className}`} role="timer" aria-label={`${sec} seconds left`}>
+      <div className="mb-1 flex items-center justify-end">
+        <span className={`font-display text-2xl tabular-nums ${urgent ? "text-neon-red animate-pulse" : "text-neon-cyan"}`}>
+          {sec}
+        </span>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
+        <div
+          className={`h-full rounded-full transition-[width] duration-100 ease-linear ${
+            urgent ? "bg-neon-red" : "bg-gradient-to-r from-neon-cyan to-neon-pink"
+          }`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function Modal({ onClose, children, title }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 animate-fadeIn" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="panel max-h-[90vh] w-full max-w-2xl overflow-y-auto p-6 sm:p-8"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h2 className="font-display text-2xl text-neon-gold sm:text-3xl">{title}</h2>
+          <button className="btn-secondary px-3 py-1" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function HowToPlay({ onClose }) {
+  const Section = ({ n, title, children, color }) => (
+    <div className="mb-5 rounded-2xl bg-white/5 p-4">
+      <div className={`mb-1 font-display text-lg ${color}`}>
+        Round {n}: {title}
+      </div>
+      <div className="space-y-1 text-white/80">{children}</div>
+    </div>
+  );
+  return (
+    <Modal onClose={onClose} title="How to play">
+      <p className="mb-5 text-lg text-white/90">
+        Every question has a <b className="text-neon-lime">right</b> answer, a <b className="text-white/70">wrong</b> answer and an{" "}
+        <b className="text-neon-pink">IMPOSSIBLE</b> answer, one that can't be true however you look at it. Stay away from the
+        impossible!
+      </p>
+      <Section n={1} title="The Qualifier" color="text-neon-cyan">
+        <p>Everyone answers at once. A correct answer scores 100, plus up to 50 more for speed.</p>
+        <p>
+          Pick the impossible answer and you <b>lose 100</b> and are <b>frozen out</b> of the next question.
+        </p>
+        <p>The lowest scorers are knocked out at the end of the round.</p>
+      </Section>
+      <Section n={2} title="The Grid" color="text-neon-gold">
+        <p>Nine answers, one category. Five of them are impossible. Find them one at a time.</p>
+        <p>
+          Each impossible answer you find is worth 100 points and adds <b>£100 to the prize pot</b>. Clear the whole grid for a
+          250 bonus.
+        </p>
+        <p>
+          Hit a possible answer and you <b>bust</b>, losing everything from that grid. <b>Bank</b> whenever you like to keep it.
+        </p>
+        <p>The top two go through to the Final.</p>
+      </Section>
+      <Section n={3} title="The Final" color="text-neon-pink">
+        <p>Head to head. The first to 3 correct answers is the champion.</p>
+        <p>
+          Pick the impossible answer in the Final and you're <b>out instantly</b>.
+        </p>
+      </Section>
+      <div className="rounded-2xl border border-neon-gold/40 bg-neon-gold/10 p-4">
+        <div className="mb-1 font-display text-lg text-neon-gold">The Jackpot</div>
+        <p className="text-white/80">
+          The champion can walk away with the prize pot, or risk it all on one hard question for the jackpot.
+        </p>
+      </div>
+    </Modal>
+  );
+}
+
+export function Stamp({ children, tone = "pink" }) {
+  const colors = {
+    pink: "border-neon-pink text-neon-pink",
+    lime: "border-neon-lime text-neon-lime",
+    gold: "border-neon-gold text-neon-gold",
+    cyan: "border-neon-cyan text-neon-cyan",
+  };
+  return (
+    <span
+      className={`inline-block -rotate-6 rounded-lg border-4 px-3 py-1 font-display text-sm uppercase tracking-wider animate-stamp ${colors[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}

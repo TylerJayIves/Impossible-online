@@ -1,0 +1,284 @@
+import React, { useState } from "react";
+import { Avatar, Timer, money } from "./common";
+
+const INTROS = {
+  r1_intro: {
+    round: "Round 1",
+    title: "The Qualifier",
+    color: "text-neon-cyan",
+    lines: [
+      "Right answer: 100 points, plus a speed bonus",
+      "Impossible answer: −100 and FROZEN for the next question",
+      "The lowest scorers go home",
+    ],
+  },
+  grid_intro: {
+    round: "Round 2",
+    title: "The Grid",
+    color: "text-neon-gold",
+    lines: [
+      "Find the 5 impossible answers hidden among 9",
+      "Each one adds £100 to the prize pot",
+      "Pick a possible answer and you BUST. Bank to stay safe",
+    ],
+  },
+  final_intro: {
+    round: "Round 3",
+    title: "The Final",
+    color: "text-neon-pink",
+    lines: ["Head to head: first to 3 correct answers", "Pick the impossible answer and you're OUT", "The winner plays for the jackpot"],
+  },
+};
+
+export function RoundIntro({ state, game }) {
+  const intro = INTROS[state.phase];
+  if (!intro) return null;
+  return (
+    <div className="panel relative overflow-hidden p-8 text-center sm:p-12">
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-40 -translate-x-1/2 bg-gradient-to-b from-white/25 to-transparent blur-2xl animate-sweep" />
+      <div className="label animate-fadeIn">{intro.round}</div>
+      <h2 className={`my-4 font-display text-5xl sm:text-7xl ${intro.color} title-glow animate-pop`}>{intro.title}</h2>
+      <ul className="mx-auto mt-6 max-w-md space-y-3 text-left">
+        {intro.lines.map((l, i) => (
+          <li key={l} className="flex gap-3 rounded-xl bg-white/5 px-4 py-3 font-medium animate-fadeIn" style={{ animationDelay: `${0.3 + i * 0.25}s` }}>
+            <span className={intro.color}>▸</span> {l}
+          </li>
+        ))}
+      </ul>
+      {state.phase === "final_intro" && (
+        <p className="mt-6 text-lg">
+          Prize pot so far: <b className="font-display text-neon-gold">{money(state.pot)}</b>
+        </p>
+      )}
+      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} />
+    </div>
+  );
+}
+
+export function Summary({ state, game }) {
+  const { summary, players } = state;
+  if (!summary) return null;
+  const byId = (id) => players.find((p) => p.id === id);
+  return (
+    <div className="panel p-6 sm:p-8 animate-fadeIn">
+      <h2 className="text-center font-display text-3xl text-white sm:text-4xl">{summary.title}</h2>
+      <div className="mt-6 grid gap-6 sm:grid-cols-2">
+        <div>
+          <div className="label mb-2 text-neon-lime">Through to {summary.next}</div>
+          <ul className="space-y-2">
+            {summary.advanced.map((id, i) => {
+              const p = byId(id);
+              return (
+                p && (
+                  <li key={id} className="flex items-center gap-3 rounded-2xl border border-neon-lime/40 bg-neon-lime/10 px-3 py-2 animate-pop" style={{ animationDelay: `${i * 0.2}s` }}>
+                    <Avatar player={p} />
+                    <span className="flex-1 truncate font-bold">{p.name}</span>
+                    <span className="font-display tabular-nums">{p.score}</span>
+                  </li>
+                )
+              );
+            })}
+          </ul>
+        </div>
+        <div>
+          <div className="label mb-2 text-neon-pink">Eliminated</div>
+          {summary.eliminated.length === 0 && <p className="text-white/50">Nobody this time!</p>}
+          <ul className="space-y-2">
+            {summary.eliminated.map((id) => {
+              const p = byId(id);
+              return (
+                p && (
+                  <li key={id} className="flex items-center gap-3 rounded-2xl bg-white/5 px-3 py-2 opacity-70">
+                    <Avatar player={p} />
+                    <span className="flex-1 truncate font-bold line-through decoration-neon-pink/70">{p.name}</span>
+                    <span className="font-display tabular-nums">{p.score}</span>
+                  </li>
+                )
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} />
+    </div>
+  );
+}
+
+export function JackpotDecision({ state, game, me }) {
+  const champ = state.players.find((p) => p.id === state.champion);
+  const isChamp = me?.id === state.champion;
+  const [busy, setBusy] = useState(false);
+  const decide = async (gamble) => {
+    setBusy(true);
+    await game.send("jackpotDecision", { gamble });
+  };
+  return (
+    <div className="panel border-neon-gold/40 p-6 text-center sm:p-10 animate-fadeIn">
+      <div className="text-6xl animate-pop">🏆</div>
+      <h2 className="mt-3 font-display text-3xl text-neon-gold sm:text-5xl title-glow">{champ?.name} is the champion!</h2>
+      <p className="mt-6 text-lg text-white/80">
+        {isChamp ? "You" : champ?.name} can walk away with the prize pot of
+      </p>
+      <div className="my-2 font-display text-6xl text-white">{money(state.pot)}</div>
+      <p className="text-lg text-white/80">
+        …or risk it ALL on one hard question for <b className="text-neon-gold">{money(state.settings.jackpot)}</b>.
+      </p>
+      {isChamp ? (
+        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          <button className="btn-secondary py-5 text-xl" disabled={busy} onClick={() => decide(false)}>
+            💷 Take {money(state.pot)}
+          </button>
+          <button className="btn-gold py-5 text-xl animate-glow" disabled={busy} onClick={() => decide(true)}>
+            🎲 Go for {money(state.settings.jackpot)}
+          </button>
+        </div>
+      ) : (
+        <p className="mt-8 animate-pulse text-xl font-bold text-white/70">Waiting for {champ?.name} to decide…</p>
+      )}
+      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} tick={isChamp} />
+      {isChamp && <p className="mt-2 text-sm text-white/50">If time runs out you keep the pot.</p>}
+    </div>
+  );
+}
+
+export function GameOver({ state, game, me }) {
+  const isHost = me?.id === state.hostId;
+  const byId = (id) => state.players.find((p) => p.id === id);
+  const standings = (state.standings || []).map(byId).filter(Boolean);
+  const champ = byId(state.champion);
+  const [error, setError] = useState(null);
+  const again = async () => {
+    const res = await game.send("playAgain");
+    if (res.error) setError(res.error);
+  };
+  return (
+    <div className="panel p-6 sm:p-10 animate-fadeIn">
+      <div className="text-center">
+        <div className="label">Tonight's champion</div>
+        <div className="my-3 flex justify-center">
+          <Avatar player={champ} size="lg" ring />
+        </div>
+        <h2 className="font-display text-4xl text-neon-gold title-glow sm:text-6xl">{champ?.name}</h2>
+        <p className="mt-3 text-xl">
+          {state.jackpotChoice === "gamble"
+            ? state.prize > 0
+              ? `🎉 Won the jackpot: ${money(state.prize)}!`
+              : "💸 Gambled the pot and lost it all!"
+            : `💷 Walked away with ${money(state.prize)}`}
+        </p>
+      </div>
+
+      <ol className="mx-auto mt-8 max-w-xl space-y-2">
+        {standings.map((p, i) => (
+          <li key={p.id} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${i === 0 ? "bg-neon-gold/20 border border-neon-gold/50" : "bg-white/5"}`}>
+            <span className="w-8 font-display text-xl text-white/60">{["🥇", "🥈", "🥉"][i] || `${i + 1}`}</span>
+            <Avatar player={p} size="sm" />
+            <span className="flex-1 truncate font-bold">{p.name}</span>
+            <span className="hidden text-xs text-white/50 sm:inline">
+              ✅ {p.stats.correct} · 💥 {p.stats.impossible} · 🔲 {p.stats.gridFound}
+            </span>
+            <span className="w-16 text-right font-display tabular-nums">{p.score}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        {isHost ? (
+          <button className="btn-primary px-8 text-xl" onClick={again}>
+            🔁 Play again
+          </button>
+        ) : (
+          <p className="text-white/60">Waiting for the host to start another game…</p>
+        )}
+        <button className="btn-secondary" onClick={game.leaveRoom}>
+          Leave
+        </button>
+      </div>
+      {error && <p className="mt-3 text-center text-neon-red">{error}</p>}
+    </div>
+  );
+}
+
+export function Scoreboard({ state, me }) {
+  const showAnswered = ["r1_question", "final_question", "jackpot_question"].includes(state.phase);
+  const rank = (p) => (p.status === "playing" ? 2 : p.status === "out" ? 1 : 0);
+  const list = [...state.players].sort((a, b) => rank(b) - rank(a) || b.score - a.score);
+  return (
+    <aside className="panel p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="font-display text-lg">Scoreboard</h3>
+        {state.phase !== "lobby" && (
+          <span className="rounded-full bg-neon-gold/15 px-3 py-1 text-sm font-bold text-neon-gold" title="Prize pot">
+            💷 {money(state.pot)}
+          </span>
+        )}
+      </div>
+      <ul className="space-y-1.5">
+        {list.map((p) => (
+          <li
+            key={p.id}
+            className={`flex items-center gap-2 rounded-xl px-2 py-1.5 transition ${p.id === me?.id ? "bg-neon-cyan/10 ring-1 ring-neon-cyan/40" : "bg-white/5"} ${
+              p.status !== "playing" ? "opacity-50" : ""
+            }`}
+          >
+            <Avatar player={p} size="sm" ring={p.id === state.champion} />
+            <span className="min-w-0 flex-1 truncate text-sm font-bold">
+              {p.name}
+              {p.id === state.hostId && " 👑"}
+            </span>
+            {p.frozen && <span title="Frozen this question">❄️</span>}
+            {p.freezeNext && !p.frozen && <span title="Frozen next question">🧊</span>}
+            {showAnswered && p.status === "playing" && (
+              <span className={`text-xs ${p.answered ? "text-neon-lime" : "text-white/30"}`}>{p.answered ? "✔" : "…"}</span>
+            )}
+            {p.status === "out" && <span className="text-[10px] font-bold uppercase text-neon-pink">Out R{p.outRound}</span>}
+            {p.status === "spectator" && <span className="text-[10px] font-bold uppercase text-white/50">Audience</span>}
+            {!p.connected && <span title="Disconnected">📡</span>}
+            <span className="w-12 text-right font-display text-sm tabular-nums">{p.score}</span>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
+export function Feed({ feed }) {
+  if (!feed?.length) return null;
+  const tones = { good: "text-neon-lime", bad: "text-neon-pink", info: "text-white/70" };
+  return (
+    <div className="panel p-4">
+      <h3 className="label mb-2">Studio feed</h3>
+      <ul className="space-y-1 text-sm">
+        {[...feed].reverse().slice(0, 5).map((f, i) => (
+          <li key={f.id} className={`${tones[f.tone]} ${i === 0 ? "animate-fadeIn font-bold" : "opacity-70"}`}>
+            {f.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const EMOJIS = ["👏", "😱", "😂", "🔥", "🤯", "💀"];
+
+export function Reactions({ game, players }) {
+  return (
+    <>
+      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 h-0">
+        {game.reactions.map((r) => (
+          <span key={r.id} className="absolute flex flex-col items-center text-4xl animate-floatUp" style={{ left: `${r.left}%` }}>
+            {r.emoji}
+            <span className="mt-1 rounded-full bg-black/50 px-2 text-xs font-bold">{players.find((p) => p.id === r.playerId)?.name}</span>
+          </span>
+        ))}
+      </div>
+      <div className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-stage-900/90 p-1.5 shadow-xl backdrop-blur">
+        {EMOJIS.map((e) => (
+          <button key={e} className="h-10 w-10 rounded-full text-2xl transition hover:scale-125 hover:bg-white/10 active:scale-95" onClick={() => game.send("react", { emoji: e })} aria-label={`React ${e}`}>
+            {e}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
