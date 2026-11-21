@@ -13,9 +13,9 @@ async function main() {
   let added = 0;
   for (const q of questions) {
     const r = await pool.query(
-      `INSERT INTO questions (question_text, correct_answer, wrong_answers, impossible_answer, hard)
-       SELECT $1, $2, $3, $4, $5 WHERE NOT EXISTS (SELECT 1 FROM questions WHERE question_text = $1)`,
-      [q.q, q.correct, [].concat(q.wrong), q.impossible, !!q.hard]
+      `INSERT INTO questions (question_text, correct_answer, wrong_answers, impossible_answer, impossible_reason, hard)
+       SELECT $1, $2, $3, $4, $5, $6 WHERE NOT EXISTS (SELECT 1 FROM questions WHERE question_text = $1)`,
+      [q.q, q.correct, [].concat(q.wrong), q.impossible, q.why || null, !!q.hard]
     );
     added += r.rowCount;
   }

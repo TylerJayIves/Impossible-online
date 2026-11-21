@@ -449,6 +449,7 @@ class Room {
       options: shuffle([q.correct, ...q.wrong, q.impossible]),
       correct: q.correct,
       impossible: q.impossible,
+      why: q.why,
       hard: q.hard,
     };
     this.questionStartedAt = Date.now();
@@ -568,6 +569,7 @@ class Room {
     this.reveal = {
       correct: this.question.correct,
       impossible: this.question.impossible,
+      why: this.question.why,
       results,
       spared: allImpossible,
     };
@@ -789,6 +791,7 @@ class Room {
     this.reveal = {
       correct: this.question.correct,
       impossible: this.question.impossible,
+      why: this.question.why,
       results,
       spared: allImpossible,
       eliminated: eliminated.map((p) => p.id),
@@ -850,6 +853,7 @@ class Room {
     this.reveal = {
       correct: this.question.correct,
       impossible: this.question.impossible,
+      why: this.question.why,
       results: champ ? { [champ.id]: { choice: champ.answer?.choice || null, result, delta: 0 } } : {},
       jackpotWon: result === "correct",
     };

@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS questions (
   question_text TEXT NOT NULL,
   correct_answer TEXT NOT NULL,
   wrong_answers TEXT[] NOT NULL,      -- one or more plausible-but-wrong answers
-  impossible_answer TEXT NOT NULL,    -- an answer that cannot possibly be right
+  impossible_answer TEXT NOT NULL,    -- the wrong KIND of thing: sounds right, but can never be the answer
+  impossible_reason TEXT,             -- shown at the reveal, e.g. 'The Moon is a moon, not a planet.'
   hard BOOLEAN NOT NULL DEFAULT FALSE -- hard questions are preferred for the jackpot
 );
 
@@ -24,3 +25,4 @@ CREATE TABLE IF NOT EXISTS grid_questions (
 );
 
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS hard BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS impossible_reason TEXT;

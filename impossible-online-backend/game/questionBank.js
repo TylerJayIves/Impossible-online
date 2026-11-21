@@ -5,7 +5,7 @@ const DATA_DIR = path.join(__dirname, "..", "data");
 
 /**
  * Normalised shapes used by the game engine:
- *   Qualifier: { id, text, correct, wrong: [..], impossible, hard }
+ *   Qualifier: { id, text, correct, wrong: [..], impossible, why, hard }
  *   Grid:      { id, category, tiles: [{ text, impossible }] }
  */
 function loadLocal() {
@@ -17,6 +17,7 @@ function loadLocal() {
     correct: q.correct,
     wrong: [].concat(q.wrong),
     impossible: q.impossible,
+    why: q.why || null,
     hard: !!q.hard,
   }));
 
@@ -54,6 +55,7 @@ function fromDbRows(questionRows, gridRows) {
         correct: r.correct_answer,
         wrong: wrong.length ? wrong : [],
         impossible: r.impossible_answer,
+        why: r.impossible_reason || null,
         hard: !!r.hard,
       };
     })

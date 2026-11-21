@@ -179,6 +179,11 @@ export default function QuestionStage({ state, game, me }) {
         })}
       </div>
 
+      {isReveal && reveal?.why && (
+        <p className="mt-4 rounded-2xl border border-neon-pink/30 bg-neon-pink/10 px-4 py-3 text-center text-white/90 animate-fadeIn">
+          <b className="text-neon-pink">Why it's impossible:</b> {reveal.why}
+        </p>
+      )}
       {status && <p className="mt-5 rounded-2xl bg-white/5 px-4 py-3 text-center font-medium text-white/80">{status}</p>}
       {error && <p className="mt-3 text-center text-neon-red">{error}</p>}
       {isReveal && <ResultBanner result={myResult} kind={kind} state={state} />}

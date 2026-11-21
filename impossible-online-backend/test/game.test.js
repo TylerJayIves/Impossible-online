@@ -26,6 +26,7 @@ test("built-in question bank is well formed", () => {
     const opts = [q.correct, ...q.wrong, q.impossible];
     assert.strictEqual(new Set(opts).size, opts.length, `duplicate option in: ${q.text}`);
     assert.ok(!texts.has(q.text), `duplicate question: ${q.text}`);
+    assert.ok(q.why && q.why.length > 10, `missing 'why' for: ${q.text}`);
     texts.add(q.text);
   }
   for (const g of bank.grids) {
@@ -72,6 +73,7 @@ test("impossible answer costs points and freezes you for the next question", asy
   const alice = room.players.get("human-token-1");
   const bob = room.players.get("human-token-2");
   assert.strictEqual(alice.score, -100);
+  assert.ok(room.reveal.why, "reveal should explain why the answer was impossible");
   assert.ok(bob.score >= 100);
   await until(() => room.phase === "r1_question");
   assert.strictEqual(alice.frozen, true);
