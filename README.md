@@ -36,6 +36,16 @@ npm run build   # builds the React app into frontend/build
 npm start       # the Express server serves the app and the game on $PORT
 ```
 
+### Deploying to Render (free)
+
+`render.yaml` describes the whole setup, so there's nothing to configure by hand.
+
+1. Sign in at [render.com](https://render.com) with your GitHub account.
+2. **New → Blueprint**, pick this repository and the branch to deploy, then **Apply**.
+3. Wait for the first build (a few minutes). Render gives you an address like `https://impossible-online.onrender.com`. Send that to the people you want to play with.
+
+Every push to that branch redeploys automatically. On the free plan the server sleeps after about 15 minutes with nobody connected, so the first visit after a break takes up to a minute to wake it. Games in progress are lost if it restarts, which happens on every deploy.
+
 ### Configuration (`impossible-online-backend/.env`, see `.env.example`)
 
 | Variable | Purpose |

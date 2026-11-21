@@ -1,0 +1,17 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# One web service that builds the React app and runs the game server,
+# which serves both the web pages and the live Socket.IO connections.
+services:
+  - type: web
+    name: impossible-online
+    runtime: node
+    plan: free
+    buildCommand: npm run render-build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Optional: add DATABASE_URL in the Render dashboard to merge in
+      # questions from your own Postgres database.
