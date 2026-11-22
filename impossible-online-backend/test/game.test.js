@@ -146,11 +146,10 @@ test("reconnecting keeps your place; lobby drops absent players", async () => {
   room.destroy();
 });
 
-test("host can pause and resume; the clock, the bots and answers all stop", async () => {
+test("pausing freezes only the clock: players can still answer", async () => {
   const room = makeRoom();
   room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
   room.join({ token: "human-token-2", name: "Guest", socketId: "s2" });
-  room.addBot("human-token-1");
   room.start("human-token-1");
   await until(() => room.phase === "r1_question");
   assert.ok(room.pause("human-token-2").error, "only the host can pause");
@@ -158,13 +157,27 @@ test("host can pause and resume; the clock, the bots and answers all stop", asyn
   const view = room.viewFor("human-token-2");
   assert.strictEqual(view.paused, true);
   assert.ok(view.pausedRemaining > 0);
-  assert.ok(room.answer("human-token-2", room.question.correct).error, "no answering while paused");
+  assert.strictEqual(view.canAnswer, true, "answering stays open while paused");
+  assert.ok(room.answer("human-token-2", room.question.correct).ok);
   await wait(room.answerWindow() * 3);
-  assert.strictEqual(room.phase, "r1_question", "phase must not end while paused");
-  assert.ok(room.list.filter((p) => p.isBot).every((b) => !b.answer), "bots wait too");
+  assert.strictEqual(room.phase, "r1_question", "time must not run out while paused");
   assert.ok(room.resume("human-token-1").ok);
   assert.strictEqual(room.paused, false);
-  assert.ok(room.answer("human-token-2", room.question.correct).ok);
+  await until(() => room.phase === "r1_reveal");
+  assert.ok(room.players.get("human-token-2").score >= 100);
+  room.destroy();
+});
+
+test("if everyone answers while paused, the game carries on", async () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Guest", socketId: "s2" });
+  room.start("human-token-1");
+  await until(() => room.phase === "r1_question");
+  room.pause("human-token-1");
+  room.answer("human-token-1", room.question.correct);
+  room.answer("human-token-2", room.question.options.find((o) => o !== room.question.correct && o !== room.question.impossible));
+  assert.strictEqual(room.paused, false);
   await until(() => room.phase === "r1_reveal");
   room.destroy();
 });

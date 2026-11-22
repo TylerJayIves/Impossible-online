@@ -16,7 +16,7 @@ export default function GridStage({ state, game, me }) {
   if (!grid) return null;
 
   const mine = grid.mine;
-  const canPick = !isReveal && !state.paused && mine && mine.status === "playing" && !busy;
+  const canPick = !isReveal && mine && mine.status === "playing" && !busy;
   const inGrid = players.filter((p) => p.status === "playing" && p.grid);
 
   const pick = async (i) => {

@@ -205,8 +205,10 @@ class Room {
     if (this.earlyScheduled || !this.phaseEnd) return;
     this.earlyScheduled = true;
     if (this.paused) {
-      this.pausedRemaining = Math.min(this.pausedRemaining, this.timings.earlyAdvance);
-      return;
+      // Everyone got their answer in while the clock was frozen: carry on.
+      this.paused = false;
+      this.pausedRemaining = null;
+      this.addFeed("Everyone's locked in, so the clock is back on ▶", "info");
     }
     clearTimeout(this.timer);
     this.botTimers.forEach(clearTimeout);
@@ -227,16 +229,20 @@ class Room {
 
   // ───────────────────────────── pause ─────────────────────────────
 
-  /** Host-only: freezes the clock (and the bots) for everyone. */
+  /**
+   * Host-only: freezes the clock for everyone. Players (and bots) can still
+   * answer while it's frozen; it just stops time running out on anyone.
+   */
   pause(token) {
     if (!this.isHost(token)) return { error: "Only the host can pause." };
     if (this.paused) return { ok: true };
-    if (!this.phaseEnd || !this.phaseEndsAt) return { error: "There's nothing to pause right now." };
+    if (!this.phaseEnd || !this.phaseEndsAt || this.earlyScheduled) return { error: "There's nothing to pause right now." };
     this.paused = true;
     this.pausedRemaining = Math.max(0, this.phaseEndsAt - Date.now());
-    this.clearTimers();
+    clearTimeout(this.timer);
+    this.timer = null;
     this.phaseEndsAt = null;
-    this.addFeed(`${this.players.get(token).name} paused the game ⏸`, "info");
+    this.addFeed(`${this.players.get(token).name} froze the clock ⏸`, "info");
     this.changed();
     return { ok: true };
   }
@@ -246,27 +252,13 @@ class Room {
     if (!this.paused) return { ok: true };
     this.paused = false;
     // Give everyone a few seconds to get their bearings if the clock was nearly out.
-    const remaining = this.earlyScheduled
-      ? this.pausedRemaining
-      : Math.max(this.pausedRemaining, Math.min(3000 * this.timingScale, this.phaseDuration || 0));
+    const remaining = Math.max(this.pausedRemaining, Math.min(3000 * this.timingScale, this.phaseDuration || 0));
     this.pausedRemaining = null;
     this.phaseEndsAt = Date.now() + remaining;
     this.timer = setTimeout(() => this.runPhaseEnd(), remaining);
-    if (!this.earlyScheduled) this.scheduleBots(remaining);
-    this.addFeed(`${this.players.get(token).name} resumed the game ▶`, "info");
+    this.addFeed(`${this.players.get(token).name} restarted the clock ▶`, "info");
     this.changed();
     return { ok: true };
-  }
-
-  /** (Re)starts whatever the bots should be doing in the current phase. */
-  scheduleBots(windowMs) {
-    if (QUESTION_PHASES.includes(this.phase)) {
-      this.scheduleBotAnswers(windowMs, { hard: this.phase === "jackpot_question" });
-    } else if (this.phase === "grid_play") {
-      this.scheduleBotGrid();
-    } else if (this.phase === "jackpot_decision") {
-      this.scheduleBotJackpotDecision();
-    }
   }
 
   botTimeout(fn, ms) {
@@ -546,7 +538,6 @@ class Room {
 
   answer(token, choice) {
     const p = this.players.get(token);
-    if (this.paused) return { error: "The game is paused." };
     if (!QUESTION_PHASES.includes(this.phase) || this.earlyScheduled) return { error: "Too late!" };
     if (!this.eligibleToAnswer(p)) return { error: "You can't answer this one." };
     if (p.answer) return { error: "You've already locked in." };
@@ -708,7 +699,6 @@ class Room {
 
   gridPick(token, index) {
     const p = this.players.get(token);
-    if (this.paused) return { error: "The game is paused." };
     if (this.phase !== "grid_play" || this.earlyScheduled) return { error: "Too late!" };
     if (!p || p.status !== "playing" || !p.grid || p.grid.status !== "playing") return { error: "You can't pick right now." };
     const i = Number(index);
@@ -732,7 +722,6 @@ class Room {
 
   gridBank(token) {
     const p = this.players.get(token);
-    if (this.paused) return { error: "The game is paused." };
     if (this.phase !== "grid_play" || !p || !p.grid || p.grid.status !== "playing") return { error: "Nothing to bank." };
     p.grid.status = "banked";
     if (p.grid.found) this.addFeed(`${p.name} banked £${p.grid.found * GRID_TILE_PRIZE}`, "good");
@@ -914,7 +903,6 @@ class Room {
 
   jackpotDecision(token, gamble, timedOut = false) {
     const p = this.players.get(token);
-    if (this.paused && !timedOut) return { error: "The game is paused." };
     if (this.phase !== "jackpot_decision" || !p || p.id !== this.champion) return { error: "Not your decision!" };
     this.jackpotChoice = gamble ? "gamble" : "take";
     if (!gamble) {
@@ -1038,7 +1026,7 @@ class Room {
       players: this.list.map((p) => this.publicPlayer(p)),
       question: showQuestion ? { text: this.question.text, options: this.question.options, hard: this.question.hard } : null,
       myAnswer: me && me.answer ? me.answer.choice : null,
-      canAnswer: me ? this.eligibleToAnswer(me) && !me.answer && !this.earlyScheduled && !this.paused : false,
+      canAnswer: me ? this.eligibleToAnswer(me) && !me.answer && !this.earlyScheduled : false,
       reveal: this.reveal,
       grid,
       summary: this.summary,
