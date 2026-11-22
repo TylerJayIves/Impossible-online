@@ -6,7 +6,7 @@ import Lobby from "./components/Lobby";
 import QuestionStage from "./components/QuestionStage";
 import GridStage from "./components/GridStage";
 import { Feed, GameOver, JackpotDecision, Reactions, RoundIntro, Scoreboard, Summary } from "./components/Stages";
-import { HowToPlay, Logo, PaceSelector } from "./components/common";
+import { HowToPlay, Icon, Logo, PaceSelector } from "./components/common";
 
 /** Plays sound effects as the show moves through its phases. */
 function useSoundCues(state, me) {
@@ -45,7 +45,7 @@ function PauseBanner({ state, game, me }) {
   return (
     <div className="sticky top-2 z-30 mb-4 animate-fadeIn" role="status" aria-label="Clock paused">
       <div className="panel flex flex-wrap items-center gap-3 border-neon-cyan/50 px-4 py-3">
-        <span className="font-display text-2xl text-neon-cyan">⏸</span>
+        <Icon name="pause" className="h-7 w-7 text-neon-cyan" />
         <div className="min-w-0 flex-1">
           <div className="font-bold">Clock paused</div>
           <div className="text-sm text-white/60">
@@ -58,7 +58,7 @@ function PauseBanner({ state, game, me }) {
               Pace ▾
             </button>
             <button className="btn-primary px-5 py-2" onClick={resume}>
-              ▶ Resume
+              <Icon name="play" className="h-4 w-4" /> Resume
             </button>
           </>
         )}
@@ -107,14 +107,15 @@ function Header({ state, game, me, onRules }) {
         {!game.connected && <span className="rounded-full bg-neon-red/20 px-3 py-1.5 text-sm text-neon-red animate-pulse">Reconnecting…</span>}
         {isHost && canPause(state) && (
           <button className="btn-secondary px-3 py-2 text-sm" onClick={pause} aria-label="Freeze the clock for everyone" title="Freeze the clock for everyone (P)">
-            ⏸<span className="hidden sm:inline">Pause</span>
+            <Icon name="pause" className="h-4 w-4" />
+            <span className="hidden sm:inline">Pause</span>
           </button>
         )}
         <button className="btn-secondary px-3 py-2" onClick={toggle} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"}>
-          {muted ? "🔇" : "🔊"}
+          <Icon name={muted ? "mute" : "sound"} />
         </button>
         <button className="btn-secondary px-3 py-2" onClick={onRules} aria-label="How to play" title="How to play">
-          ❓
+          <Icon name="help" />
         </button>
         <button className="btn-secondary px-3 py-2 text-sm" onClick={leave}>
           Leave

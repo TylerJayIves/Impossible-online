@@ -67,15 +67,15 @@ export default function GridStage({ state, game, me }) {
 
   let banner = null;
   if (isPlay) {
-    if (!mine) banner = me?.status === "spectator" ? "👀 Watching from the audience" : "You're out, but watch the grid!";
-    else if (mine.status === "bust") banner = "💥 BUST! That one was possible. You've lost this grid's haul, but you can still win the bonus in part two.";
-    else if (mine.status === "banked") banner = `💰 Banked ${money(mine.found * 100)}. Get ready for the rest of the question…`;
-    else if (mine.status === "perfect") banner = "🔥 PERFECT GRID! +250 bonus! Get ready for the rest of the question…";
+    if (!mine) banner = me?.status === "spectator" ? "Watching from the audience" : "You're out, but watch the grid!";
+    else if (mine.status === "bust") banner = "Bust! That one was possible. You've lost this grid's haul, but you can still win the bonus in part two.";
+    else if (mine.status === "banked") banner = `Banked ${money(mine.found * 100)}. Get ready for the rest of the question…`;
+    else if (mine.status === "perfect") banner = "Perfect grid! +250 bonus. Get ready for the rest of the question…";
   } else if (isAsk) {
     if (!mine) banner = "Watch the contestants pick their answer!";
     else if (mine.answer !== null) {
       const answered = inGrid.filter((p) => p.answered).length;
-      banner = `🔒 Locked in: ${grid.tiles[mine.answer].text}. Waiting for the others… (${answered}/${inGrid.length})`;
+      banner = `Locked in: ${grid.tiles[mine.answer].text}. Waiting for the others… (${answered}/${inGrid.length})`;
     }
   }
   const myReveal = isReveal && me ? reveal?.grid?.[me.id] : null;
@@ -156,7 +156,7 @@ export default function GridStage({ state, game, me }) {
               {isReveal && t.why && <span className="mt-1 text-[10px] font-medium leading-tight text-white/70 sm:text-xs">{t.why}</span>}
               {t.picked && t.impossible !== null && !isReveal && (
                 <span className="absolute -right-1 -top-2 sm:right-1 sm:top-1">
-                  {t.impossible ? <Stamp>!</Stamp> : <Stamp tone="gold">✗</Stamp>}
+                  {t.impossible ? <Stamp>!</Stamp> : <Stamp tone="gold">Bust</Stamp>}
                 </span>
               )}
               {isReveal && t.correct && (
@@ -187,7 +187,7 @@ export default function GridStage({ state, game, me }) {
           </div>
           {mine.status === "playing" && (
             <button className="btn-gold text-lg" onClick={bank} disabled={busy}>
-              💰 Bank {money(mine.found * 100)}
+              Bank {money(mine.found * 100)}
             </button>
           )}
         </div>
@@ -202,7 +202,7 @@ export default function GridStage({ state, game, me }) {
             }`}
           >
             {myReveal.status === "bust"
-              ? "💥 Part 1: bust, nothing banked"
+              ? "Part 1: bust, nothing banked"
               : `Part 1: ${myReveal.found} found · ${money(myReveal.found * 100)} to the pot`}
           </p>
           <p
@@ -211,10 +211,10 @@ export default function GridStage({ state, game, me }) {
             }`}
           >
             {myReveal.answeredCorrectly
-              ? `🎯 Part 2: correct! +${ANSWER_BONUS} and ${money(ANSWER_BONUS)}`
+              ? `Part 2: correct! +${ANSWER_BONUS} and ${money(ANSWER_BONUS)}`
               : myReveal.answer === null
-              ? "⏰ Part 2: no answer"
-              : `❌ Part 2: it was ${reveal.correct}`}
+              ? "Part 2: no answer"
+              : `Part 2: it was ${reveal.correct}`}
           </p>
         </div>
       )}
@@ -234,7 +234,7 @@ export default function GridStage({ state, game, me }) {
                 </span>
               ) : isReveal ? (
                 <span className={`w-20 text-right text-xs font-bold uppercase ${result?.answeredCorrectly ? "text-neon-gold" : "text-white/40"}`}>
-                  {result?.answeredCorrectly ? "🎯 Correct" : s.text}
+                  {result?.answeredCorrectly ? "Correct" : s.text}
                 </span>
               ) : (
                 <span className={`w-20 text-right text-xs font-bold uppercase ${s.cls}`}>{s.text}</span>

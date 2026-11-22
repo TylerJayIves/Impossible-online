@@ -1,6 +1,43 @@
 import React, { useEffect, useRef, useState } from "react";
 import { sfx } from "../lib/sound";
 
+const ICON_PATHS = {
+  pause: "M8 5v14M16 5v14",
+  play: "M7 5l12 7-12 7z",
+  sound: "M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11",
+  mute: "M4 9v6h4l5 4V5L8 9H4zM16 9l5 6M21 9l-5 6",
+  help: "M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 4M12 17h.01",
+  close: "M6 6l12 12M18 6L6 18",
+  link: "M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1",
+  plus: "M12 5v14M5 12h14",
+};
+
+/** Simple line icons, so the interface doesn't lean on emoji. */
+export function Icon({ name, className = "h-5 w-5" }) {
+  const fill = name === "play";
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill={fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {name === "help" && <circle cx="12" cy="12" r="9" />}
+      <path d={ICON_PATHS[name]} />
+    </svg>
+  );
+}
+
+/** Small uppercase text tag used instead of emoji markers. */
+export function Tag({ children, tone = "muted", title }) {
+  const tones = {
+    muted: "bg-white/10 text-white/60",
+    cyan: "bg-neon-cyan/15 text-neon-cyan",
+    pink: "bg-neon-pink/15 text-neon-pink",
+    gold: "bg-neon-gold/15 text-neon-gold",
+  };
+  return (
+    <span title={title} className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tones[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
 export const money = (n) => `£${Number(n || 0).toLocaleString("en-GB")}`;
 
 export function Logo({ size = "lg" }) {
@@ -60,7 +97,7 @@ export function Timer({ endsAt, duration, now, tick = false, pausedLeft = null, 
     <div className={`w-full ${className}`} role="timer" aria-label={`${sec} seconds left`}>
       <div className="mb-1 flex items-center justify-end">
         <span className={`font-display text-2xl tabular-nums ${paused ? "text-white/50" : urgent ? "text-neon-red animate-pulse" : "text-neon-cyan"}`}>
-          {paused ? `⏸ ${sec}` : sec}
+          {paused ? `Paused · ${sec}` : sec}
         </span>
       </div>
       <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
@@ -130,8 +167,8 @@ export function Modal({ onClose, children, title }) {
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="font-display text-2xl text-neon-gold sm:text-3xl">{title}</h2>
-          <button className="btn-secondary px-3 py-1" onClick={onClose} aria-label="Close">
-            ✕
+          <button className="btn-secondary px-3 py-2" onClick={onClose} aria-label="Close">
+            <Icon name="close" />
           </button>
         </div>
         {children}

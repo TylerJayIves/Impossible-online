@@ -45,14 +45,14 @@ function ResultBanner({ result, kind, state }) {
   };
   let text;
   if (kind === "jackpot") {
-    text = r === "correct" ? `🎉 YOU WON ${money(state.settings.jackpot)}!` : "💸 So close… the jackpot slips away.";
-  } else if (r === "correct") text = kind === "final" ? "✅ Correct! One step closer." : `✅ Correct! +${delta}`;
+    text = r === "correct" ? `You won ${money(state.settings.jackpot)}!` : "So close. The jackpot slips away.";
+  } else if (r === "correct") text = kind === "final" ? "Correct! One step closer." : `Correct! +${delta}`;
   else if (r === "impossible") {
-    if (kind === "final") text = state.reveal.spared ? "😱 Impossible! You both survive… just." : "💥 IMPOSSIBLE! You're out of the final.";
-    else text = state.reveal.spared ? "😱 Everyone went impossible! −100, but nobody is frozen." : "💥 IMPOSSIBLE! −100 and frozen for the next question.";
-  } else if (r === "wrong") text = "❌ Wrong answer, no points.";
-  else if (r === "timeout") text = "⏰ Too slow! No answer.";
-  else if (r === "frozen") text = "❄️ You sat this one out.";
+    if (kind === "final") text = state.reveal.spared ? "Impossible! You both survive… just." : "IMPOSSIBLE! You're out of the final.";
+    else text = state.reveal.spared ? "Everyone went impossible! −100, but nobody is frozen." : "IMPOSSIBLE! −100 and frozen for the next question.";
+  } else if (r === "wrong") text = "Wrong answer, no points.";
+  else if (r === "timeout") text = "Too slow! No answer.";
+  else if (r === "frozen") text = "You were frozen for this one.";
   return <div className={`mt-5 rounded-2xl px-4 py-3 text-center text-lg font-bold animate-pop ${styles[r]}`}>{text}</div>;
 }
 
@@ -122,11 +122,11 @@ export default function QuestionStage({ state, game, me }) {
 
   let status = null;
   if (!isReveal) {
-    if (me?.status === "spectator") status = "👀 You're watching from the audience. You'll play next game!";
-    else if (kind === "jackpot" && me?.id !== state.champion) status = `🤞 ${champion?.name} is going for the jackpot…`;
+    if (me?.status === "spectator") status = "You're watching from the audience. You'll play next game!";
+    else if (kind === "jackpot" && me?.id !== state.champion) status = `${champion?.name} is going for the jackpot…`;
     else if (me?.status === "out") status = "You've been knocked out. Enjoy the show!";
-    else if (kind === "r1" && me?.frozen) status = "❄️ You're FROZEN for this question after picking an impossible answer.";
-    else if (selected) status = `🔒 Locked in! Waiting for the others… (${answeredCount}/${eligible.length})`;
+    else if (kind === "r1" && me?.frozen) status = "You're FROZEN for this question after picking an impossible answer.";
+    else if (selected) status = `Locked in! Waiting for the others… (${answeredCount}/${eligible.length})`;
   }
 
   return (
@@ -190,9 +190,9 @@ export default function QuestionStage({ state, game, me }) {
       {isReveal && kind === "jackpot" && me?.id !== state.champion && (
         <div className="mt-5 text-center font-display text-2xl animate-pop">
           {reveal?.jackpotWon ? (
-            <span className="text-neon-gold">🎉 {champion?.name} wins {money(state.settings.jackpot)}!</span>
+            <span className="text-neon-gold">{champion?.name} wins {money(state.settings.jackpot)}!</span>
           ) : (
-            <span className="text-neon-pink">💸 {champion?.name} lost it all!</span>
+            <span className="text-neon-pink">{champion?.name} lost it all!</span>
           )}
         </div>
       )}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Avatar, PaceSelector } from "./common";
+import { Avatar, Icon, PaceSelector, Tag } from "./common";
 
 function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled }) {
   return (
@@ -64,7 +64,8 @@ export default function Lobby({ state, game, me }) {
             <div className="font-display text-6xl tracking-[0.2em] text-neon-gold title-glow">{state.code}</div>
           </div>
           <button className="btn-secondary" onClick={copy}>
-            {copied ? "✅ Link copied!" : "🔗 Invite friends"}
+            <Icon name="link" className="h-4 w-4" />
+            {copied ? "Link copied" : "Invite friends"}
           </button>
         </div>
 
@@ -74,7 +75,7 @@ export default function Lobby({ state, game, me }) {
           </h2>
           {isHost && (
             <button className="btn-secondary px-3 py-2 text-sm" onClick={() => act("addBot")} disabled={state.players.length >= 12}>
-              🤖 Add a bot
+              <Icon name="plus" className="h-4 w-4" /> Add a bot
             </button>
           )}
         </div>
@@ -86,12 +87,12 @@ export default function Lobby({ state, game, me }) {
                 {p.name}
                 {p.id === me?.id && <span className="ml-2 text-xs font-medium text-neon-cyan">(you)</span>}
               </span>
-              {p.id === state.hostId && <span title="Host">👑</span>}
-              {p.isBot && <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs text-white/60">BOT</span>}
+              {p.id === state.hostId && <Tag tone="gold">Host</Tag>}
+              {p.isBot && <Tag>Bot</Tag>}
               {!p.connected && <span className="text-xs text-white/40">reconnecting…</span>}
               {isHost && p.id !== me?.id && (
                 <button className="text-white/40 hover:text-neon-red" onClick={() => act("kick", { playerId: p.id })} aria-label={`Remove ${p.name}`}>
-                  ✕
+                  <Icon name="close" className="h-4 w-4" />
                 </button>
               )}
             </li>
@@ -139,7 +140,7 @@ export default function Lobby({ state, game, me }) {
           {error && <p className="mb-3 text-center text-neon-red">{error}</p>}
           {isHost ? (
             <button className="btn-primary w-full py-4 text-2xl animate-glow" disabled={contestants.length < 2} onClick={() => act("startGame")}>
-              ▶ Start the show
+              Start the show
             </button>
           ) : (
             <p className="rounded-2xl bg-white/5 p-4 text-center text-white/70">

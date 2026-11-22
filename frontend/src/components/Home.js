@@ -57,7 +57,7 @@ export default function Home({ game }) {
         {!invited && (
           <>
             <button className="btn-primary mt-5 w-full text-xl" disabled={busy || !game.connected} onClick={create}>
-              🎬 Host a new game
+              Host a new game
             </button>
             <div className="my-5 flex items-center gap-3 text-white/40">
               <div className="h-px flex-1 bg-white/15" />

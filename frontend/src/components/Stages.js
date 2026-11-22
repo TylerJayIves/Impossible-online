@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Avatar, Timer, money } from "./common";
+import { Avatar, Tag, Timer, money } from "./common";
 
 const INTROS = {
   r1_intro: {
@@ -114,7 +114,7 @@ export function JackpotDecision({ state, game, me }) {
   };
   return (
     <div className="panel border-neon-gold/40 p-6 text-center sm:p-10 animate-fadeIn">
-      <div className="text-6xl animate-pop">🏆</div>
+      <div className="label animate-pop">Champion</div>
       <h2 className="mt-3 font-display text-3xl text-neon-gold sm:text-5xl title-glow">{champ?.name} is the champion!</h2>
       <p className="mt-6 text-lg text-white/80">
         {isChamp ? "You" : champ?.name} can walk away with the prize pot of
@@ -126,10 +126,10 @@ export function JackpotDecision({ state, game, me }) {
       {isChamp ? (
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
           <button className="btn-secondary py-5 text-xl" disabled={busy} onClick={() => decide(false)}>
-            💷 Take {money(state.pot)}
+            Take {money(state.pot)}
           </button>
           <button className="btn-gold py-5 text-xl animate-glow" disabled={busy} onClick={() => decide(true)}>
-            🎲 Go for {money(state.settings.jackpot)}
+            Go for {money(state.settings.jackpot)}
           </button>
         </div>
       ) : (
@@ -162,20 +162,20 @@ export function GameOver({ state, game, me }) {
         <p className="mt-3 text-xl">
           {state.jackpotChoice === "gamble"
             ? state.prize > 0
-              ? `🎉 Won the jackpot: ${money(state.prize)}!`
-              : "💸 Gambled the pot and lost it all!"
-            : `💷 Walked away with ${money(state.prize)}`}
+              ? `Won the jackpot: ${money(state.prize)}!`
+              : "Gambled the pot and lost it all!"
+            : `Walked away with ${money(state.prize)}`}
         </p>
       </div>
 
       <ol className="mx-auto mt-8 max-w-xl space-y-2">
         {standings.map((p, i) => (
           <li key={p.id} className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${i === 0 ? "bg-neon-gold/20 border border-neon-gold/50" : "bg-white/5"}`}>
-            <span className="w-8 font-display text-xl text-white/60">{["🥇", "🥈", "🥉"][i] || `${i + 1}`}</span>
+            <span className="w-8 font-display text-xl text-white/60">{["1st", "2nd", "3rd"][i] || `${i + 1}th`}</span>
             <Avatar player={p} size="sm" />
             <span className="flex-1 truncate font-bold">{p.name}</span>
             <span className="hidden text-xs text-white/50 sm:inline">
-              ✅ {p.stats.correct} · 💥 {p.stats.impossible} · 🔲 {p.stats.gridFound}
+              {p.stats.correct} right · {p.stats.impossible} impossible · {p.stats.gridFound} grid
             </span>
             <span className="w-16 text-right font-display tabular-nums">{p.score}</span>
           </li>
@@ -185,7 +185,7 @@ export function GameOver({ state, game, me }) {
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {isHost ? (
           <button className="btn-primary px-8 text-xl" onClick={again}>
-            🔁 Play again
+            Play again
           </button>
         ) : (
           <p className="text-white/60">Waiting for the host to start another game…</p>
@@ -209,7 +209,7 @@ export function Scoreboard({ state, me }) {
         <h3 className="font-display text-lg">Scoreboard</h3>
         {state.phase !== "lobby" && (
           <span className="rounded-full bg-neon-gold/15 px-3 py-1 text-sm font-bold text-neon-gold" title="Prize pot">
-            💷 {money(state.pot)}
+            Pot {money(state.pot)}
           </span>
         )}
       </div>
@@ -224,16 +224,20 @@ export function Scoreboard({ state, me }) {
             <Avatar player={p} size="sm" ring={p.id === state.champion} />
             <span className="min-w-0 flex-1 truncate text-sm font-bold">
               {p.name}
-              {p.id === state.hostId && " 👑"}
+
             </span>
-            {p.frozen && <span title="Frozen this question">❄️</span>}
-            {p.freezeNext && !p.frozen && <span title="Frozen next question">🧊</span>}
+            {p.id === state.hostId && <Tag tone="gold">Host</Tag>}
+            {p.frozen && <Tag tone="cyan" title="Frozen for this question">Frozen</Tag>}
+            {p.freezeNext && !p.frozen && <Tag tone="cyan" title="Frozen for the next question">Frozen next</Tag>}
             {showAnswered && p.status === "playing" && (
-              <span className={`text-xs ${p.answered ? "text-neon-lime" : "text-white/30"}`}>{p.answered ? "✔" : "…"}</span>
+              <span
+                title={p.answered ? "Answered" : "Still thinking"}
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.answered ? "bg-neon-lime shadow-[0_0_8px_#7dff6b]" : "border border-white/30"}`}
+              />
             )}
             {p.status === "out" && <span className="text-[10px] font-bold uppercase text-neon-pink">Out R{p.outRound}</span>}
             {p.status === "spectator" && <span className="text-[10px] font-bold uppercase text-white/50">Audience</span>}
-            {!p.connected && <span title="Disconnected">📡</span>}
+            {!p.connected && <Tag title="Disconnected">Offline</Tag>}
             <span className="w-12 text-right font-display text-sm tabular-nums">{p.score}</span>
           </li>
         ))}

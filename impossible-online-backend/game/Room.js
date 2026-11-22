@@ -214,7 +214,7 @@ class Room {
       // Everyone got their answer in while the clock was frozen: carry on.
       this.paused = false;
       this.pausedRemaining = null;
-      this.addFeed("Everyone's locked in, so the clock is back on ▶", "info");
+      this.addFeed("Everyone's locked in, so the clock is back on", "info");
     }
     clearTimeout(this.timer);
     this.botTimers.forEach(clearTimeout);
@@ -248,7 +248,7 @@ class Room {
     clearTimeout(this.timer);
     this.timer = null;
     this.phaseEndsAt = null;
-    this.addFeed(`${this.players.get(token).name} froze the clock ⏸`, "info");
+    this.addFeed(`${this.players.get(token).name} froze the clock`, "info");
     this.changed();
     return { ok: true };
   }
@@ -262,7 +262,7 @@ class Room {
     this.pausedRemaining = null;
     this.phaseEndsAt = Date.now() + remaining;
     this.timer = setTimeout(() => this.runPhaseEnd(), remaining);
-    this.addFeed(`${this.players.get(token).name} restarted the clock ▶`, "info");
+    this.addFeed(`${this.players.get(token).name} restarted the clock`, "info");
     this.changed();
     return { ok: true };
   }
@@ -719,7 +719,7 @@ class Room {
       p.grid.found++;
       if (p.grid.found === this.grid.impossibleCount) {
         p.grid.status = "perfect";
-        this.addFeed(`${p.name} cleared the whole grid! 🔥`, "good");
+        this.addFeed(`${p.name} cleared the whole grid!`, "good");
       }
     } else {
       p.grid.status = "bust";
@@ -835,7 +835,7 @@ class Room {
       };
     }
     this.pot += potGain;
-    if (potGain) this.addFeed(`£${potGain} added to the prize pot!`, "good");
+    if (potGain) this.addFeed(`£${potGain.toLocaleString("en-GB")} added to the prize pot!`, "good");
     const correctTile = this.grid.tiles.find((t) => t.correct);
     this.reveal = { grid: results, potGain, correct: correctTile ? correctTile.text : null };
     this.setPhase("grid_reveal", this.paced("gridReveal"), this.nextGrid);
@@ -950,7 +950,7 @@ class Room {
     }
     this.question = null;
     this.reveal = null;
-    this.addFeed(`${champion.name} is the champion! 🏆`, "good");
+    this.addFeed(`${champion.name} is the champion!`, "good");
     this.setPhase("jackpot_decision", this.paced("jackpotDecision"), () => this.jackpotDecision(champion.token, false, true));
     this.scheduleBotJackpotDecision();
   }
@@ -973,7 +973,7 @@ class Room {
     if (!gamble) {
       this.prize = this.pot;
       this.addFeed(
-        timedOut ? `${p.name} ran out of time and keeps £${this.pot}` : `${p.name} takes the money: £${this.pot}`,
+        timedOut ? `${p.name} ran out of time and keeps £${this.pot.toLocaleString("en-GB")}` : `${p.name} takes the money: £${this.pot.toLocaleString("en-GB")}`,
         "good"
       );
       this.gameOver();
@@ -999,7 +999,7 @@ class Room {
     };
     this.addFeed(
       result === "correct"
-        ? `${champ.name} WINS THE JACKPOT! £${this.settings.jackpot.toLocaleString("en-GB")}! 🎉`
+        ? `${champ.name} WINS THE JACKPOT! £${this.settings.jackpot.toLocaleString("en-GB")}!`
         : `${champ?.name || "The champion"} lost it all…`,
       result === "correct" ? "good" : "bad"
     );
