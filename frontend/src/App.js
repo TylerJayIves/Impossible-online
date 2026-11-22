@@ -130,7 +130,7 @@ function Stage({ state, game, me }) {
   if (phase === "lobby") return <Lobby {...props} />;
   if (phase.endsWith("_intro")) return <RoundIntro {...props} />;
   if (phase === "r1_summary" || phase === "grid_summary") return <Summary {...props} />;
-  if (phase === "grid_play" || phase === "grid_reveal") return <GridStage {...props} />;
+  if (phase.startsWith("grid_") && phase !== "grid_intro" && phase !== "grid_summary") return <GridStage {...props} />;
   if (phase === "jackpot_decision") return <JackpotDecision {...props} />;
   if (phase === "game_over") return <GameOver {...props} />;
   return <QuestionStage {...props} />;

@@ -20,12 +20,16 @@ async function main() {
     added += r.rowCount;
   }
   for (const g of grids) {
-    const tiles = [...g.valid.map((t) => [t, false]), ...g.impossible.map((t) => [t, true])];
-    const cols = [];
-    const vals = [g.category];
-    tiles.forEach(([t, imp], i) => {
-      cols.push(`answer_${i + 1}`, `impossible_${i + 1}`);
-      vals.push(t, imp);
+    const tiles = [
+      [g.correct, false, null],
+      ...g.possible.map((t) => [t, false, null]),
+      ...Object.entries(g.impossible).map(([t, why]) => [t, true, why]),
+    ];
+    const cols = ["question_reveal", "correct_answer"];
+    const vals = [g.lead, g.ask, g.correct];
+    tiles.forEach(([t, imp, why], i) => {
+      cols.push(`answer_${i + 1}`, `impossible_${i + 1}`, `impossible_reason_${i + 1}`);
+      vals.push(t, imp, why);
     });
     const params = vals.map((_, i) => `$${i + 1}`);
     const r = await pool.query(

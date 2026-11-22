@@ -11,9 +11,12 @@ const crypto = require("crypto");
  *   → Round 1  "Qualifier": everyone answers; 3 options per question: one
  *              right, one wrong, one IMPOSSIBLE. Impossible = -100 and frozen
  *              out of the next question. Lowest scorers are eliminated.
- *   → Round 2  "The Grid": 9 tiles, find the impossible ones one by one.
- *              Each one found adds £100 to the prize pot. Pick a possible one
- *              and you bust, losing that grid's haul. Bank any time.
+ *   → Round 2  "The Grid": a two-part question over 9 tiles. Part one shows
+ *              only the first half ("Which chess term…"): find the 5
+ *              impossible tiles one by one, £100 each to the prize pot. Pick
+ *              a possible one and you bust, losing that grid's haul. Bank any
+ *              time. Part two reveals the second half ("…means attacking two
+ *              pieces at once?"): pick the one correct tile for a bonus.
  *   → Round 3  "The Final": top two go head-to-head. First to 3 correct
  *              wins. Pick the impossible answer and you're out instantly.
  *   → Jackpot  The champion takes the pot or risks it all on one hard
@@ -44,7 +47,8 @@ const BASE_TIMINGS = {
   reveal: 5500,
   summary: 8000,
   gridPlay: 45000,
-  gridReveal: 7000,
+  gridAsk: 20000, // picking the correct answer once the second half is revealed
+  gridReveal: 9000,
   finalAnswer: 12000,
   finalReveal: 5000,
   jackpotDecision: 25000,
@@ -61,6 +65,8 @@ const FINAL_MAX_QUESTIONS = 12;
 const GRID_TILE_POINTS = 100;
 const GRID_TILE_PRIZE = 100;
 const PERFECT_GRID_BONUS = 250;
+const GRID_ANSWER_POINTS = 200;
+const GRID_ANSWER_PRIZE = 200;
 
 const AVATARS = ["🦊", "🐼", "🐸", "🦁", "🐙", "🦄", "🐯", "🐨", "🐵", "🦉", "🐲", "🐧"];
 const BOT_NAMES = ["Robo Rick", "Quizbot", "Ada", "Chip", "Sparky", "Turing", "Nova", "Pixel", "Echo", "Byte"];
@@ -555,6 +561,9 @@ class Room {
     } else if (this.phase === "grid_play") {
       const inGrid = this.playing();
       if (inGrid.length === 0 || inGrid.every((p) => p.grid && p.grid.status !== "playing")) this.endPhaseSoon();
+    } else if (this.phase === "grid_ask") {
+      const inGrid = this.playing().filter((p) => p.grid);
+      if (inGrid.length === 0 || inGrid.every((p) => p.grid.answer !== null)) this.endPhaseSoon();
     }
   }
 
@@ -687,13 +696,14 @@ class Room {
     const tiles = shuffle(g.tiles);
     this.grid = {
       id: g.id,
-      category: g.category,
+      lead: g.lead,
+      ask: g.ask,
       tiles,
       impossibleCount: tiles.filter((t) => t.impossible).length,
     };
     this.reveal = null;
-    for (const p of this.playing()) p.grid = { picks: [], status: "playing", found: 0 };
-    this.setPhase("grid_play", this.paced("gridPlay"), this.revealGrid);
+    for (const p of this.playing()) p.grid = { picks: [], status: "playing", found: 0, answer: null };
+    this.setPhase("grid_play", this.paced("gridPlay"), this.askGrid);
     this.scheduleBotGrid();
   }
 
@@ -753,12 +763,52 @@ class Room {
     this.list.filter((p) => p.isBot && p.status === "playing").forEach(step);
   }
 
+  /** Part two: reveal the rest of the question; everyone picks the one correct tile. */
+  askGrid() {
+    for (const p of this.playing()) {
+      if (p.grid && p.grid.status === "playing") p.grid.status = "banked"; // time up = auto bank
+    }
+    this.addFeed("Here's the rest of the question…", "info");
+    this.setPhase("grid_ask", this.paced("gridAsk"), this.revealGrid);
+    this.scheduleBotGridAnswers();
+    this.checkAllDone();
+  }
+
+  gridAnswer(token, index) {
+    const p = this.players.get(token);
+    if (this.phase !== "grid_ask" || this.earlyScheduled) return { error: "Too late!" };
+    if (!p || p.status !== "playing" || !p.grid) return { error: "You can't answer right now." };
+    if (p.grid.answer !== null) return { error: "You've already locked in." };
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= this.grid.tiles.length) return { error: "Invalid tile." };
+    if (p.grid.picks.includes(i) && this.grid.tiles[i].impossible) return { error: "You already know that one's impossible." };
+    p.grid.answer = i;
+    this.checkAllDone();
+    this.changed();
+    return { ok: true };
+  }
+
+  scheduleBotGridAnswers() {
+    const bots = this.list.filter((p) => p.isBot && p.status === "playing" && p.grid);
+    const windowMs = this.paced("gridAsk");
+    for (const bot of bots) {
+      this.botTimeout(() => {
+        if (this.phase !== "grid_ask" || bot.grid.answer !== null) return;
+        const options = this.grid.tiles
+          .map((t, i) => ({ t, i }))
+          .filter(({ t, i }) => !(t.impossible && bot.grid.picks.includes(i)));
+        const right = options.find(({ t }) => t.correct);
+        const pick = Math.random() < bot.skill - 0.1 ? right : options[Math.floor(Math.random() * options.length)];
+        this.gridAnswer(bot.token, pick.i);
+      }, rand(this.timings.botMinDelay, Math.max(this.timings.botMinDelay + 1, windowMs * 0.6)));
+    }
+  }
+
   revealGrid() {
     const results = {};
     let potGain = 0;
     for (const p of this.playing()) {
       if (!p.grid) continue;
-      if (p.grid.status === "playing") p.grid.status = "banked"; // time up = auto bank
       let delta = 0;
       if (p.grid.status === "bust") {
         p.stats.busts++;
@@ -767,12 +817,27 @@ class Room {
         potGain += p.grid.found * GRID_TILE_PRIZE;
         p.stats.gridFound += p.grid.found;
       }
+      // Part two: the correct answer earns a bonus even if you busted in part one.
+      const answeredCorrectly = p.grid.answer !== null && !!this.grid.tiles[p.grid.answer].correct;
+      if (answeredCorrectly) {
+        delta += GRID_ANSWER_POINTS;
+        potGain += GRID_ANSWER_PRIZE;
+        p.stats.correct++;
+      }
       p.score += delta;
-      results[p.id] = { status: p.grid.status, found: p.grid.found, picks: p.grid.picks, delta };
+      results[p.id] = {
+        status: p.grid.status,
+        found: p.grid.found,
+        picks: p.grid.picks,
+        answer: p.grid.answer,
+        answeredCorrectly,
+        delta,
+      };
     }
     this.pot += potGain;
     if (potGain) this.addFeed(`£${potGain} added to the prize pot!`, "good");
-    this.reveal = { grid: results, potGain };
+    const correctTile = this.grid.tiles.find((t) => t.correct);
+    this.reveal = { grid: results, potGain, correct: correctTile ? correctTile.text : null };
     this.setPhase("grid_reveal", this.paced("gridReveal"), this.nextGrid);
   }
 
@@ -971,7 +1036,7 @@ class Room {
       outRound: p.outRound,
       frozen: p.frozen,
       freezeNext: p.freezeNext,
-      answered: inQuestion ? !!p.answer : false,
+      answered: inQuestion ? !!p.answer : this.phase === "grid_ask" ? !!p.grid && p.grid.answer !== null : false,
       finalPoints: p.finalPoints,
       grid: p.grid ? { status: p.grid.status, found: p.grid.found, picks: p.grid.picks.length } : null,
       stats: p.stats,
@@ -983,11 +1048,13 @@ class Room {
     const showQuestion = this.question && (QUESTION_PHASES.includes(this.phase) || REVEAL_PHASES.includes(this.phase));
 
     let grid = null;
-    if (this.grid && (this.phase === "grid_play" || this.phase === "grid_reveal")) {
+    if (this.grid && ["grid_play", "grid_ask", "grid_reveal"].includes(this.phase)) {
       const revealAll = this.phase === "grid_reveal";
       const mine = me && me.grid;
       grid = {
-        category: this.grid.category,
+        lead: this.grid.lead,
+        // The second half of the question stays secret until part two.
+        ask: this.phase === "grid_play" ? null : this.grid.ask,
         impossibleCount: this.grid.impossibleCount,
         tiles: this.grid.tiles.map((t, i) => {
           const pickedByMe = mine ? mine.picks.includes(i) : false;
@@ -995,9 +1062,12 @@ class Room {
             text: t.text,
             picked: pickedByMe,
             impossible: revealAll || pickedByMe ? t.impossible : null,
+            correct: revealAll ? !!t.correct : null,
+            why: revealAll && t.impossible ? t.why : null,
+            answeredByMe: mine ? mine.answer === i : false,
           };
         }),
-        mine: mine ? { status: mine.status, found: mine.found, picks: mine.picks } : null,
+        mine: mine ? { status: mine.status, found: mine.found, picks: mine.picks, answer: mine.answer } : null,
       };
     }
 

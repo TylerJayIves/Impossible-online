@@ -30,9 +30,14 @@ test("built-in question bank is well formed", () => {
     texts.add(q.text);
   }
   for (const g of bank.grids) {
-    assert.strictEqual(g.tiles.length, 9, g.category);
-    assert.strictEqual(g.tiles.filter((t) => t.impossible).length, 5, g.category);
-    assert.strictEqual(new Set(g.tiles.map((t) => t.text)).size, 9, g.category);
+    const name = g.lead;
+    assert.ok(g.lead.endsWith("…") && g.ask.startsWith("…"), `question halves should join with …: ${name}`);
+    assert.strictEqual(g.tiles.length, 9, name);
+    assert.strictEqual(g.tiles.filter((t) => t.impossible).length, 5, name);
+    assert.strictEqual(g.tiles.filter((t) => t.correct).length, 1, name);
+    assert.ok(g.tiles.every((t) => !(t.correct && t.impossible)), name);
+    assert.ok(g.tiles.filter((t) => t.impossible).every((t) => t.why), `every impossible tile needs a why: ${name}`);
+    assert.strictEqual(new Set(g.tiles.map((t) => t.text)).size, 9, name);
   }
   assert.ok(bank.qualifiers.filter((q) => q.hard).length >= 10);
 });
@@ -40,10 +45,14 @@ test("built-in question bank is well formed", () => {
 test("database rows are normalised", () => {
   const { qualifiers, grids } = fromDbRows(
     [{ id: 1, question_text: "Q?", correct_answer: "A", wrong_answers: "{B,C}", impossible_answer: "X" }],
-    [{ id: 2, question: "Cat", answer_1: "a", impossible_1: true, answer_2: "b", answer_3: "c", answer_4: "d" }]
+    [
+      { id: 2, question: "Which…", question_reveal: "…is it?", correct_answer: "b", answer_1: "a", impossible_1: true, answer_2: "b", answer_3: "c", answer_4: "d" },
+      { id: 3, question: "Old style row with no second half", answer_1: "a", impossible_1: true, answer_2: "b", answer_3: "c", answer_4: "d" },
+    ]
   );
   assert.deepStrictEqual(qualifiers[0].wrong, ["B", "C"]);
-  assert.strictEqual(grids[0].tiles.length, 4);
+  assert.strictEqual(grids.length, 1, "grids without a second half are skipped");
+  assert.strictEqual(grids[0].tiles.filter((t) => t.correct).length, 1);
 });
 
 test("answers are hidden until the reveal", async () => {
@@ -93,7 +102,7 @@ test("a full game with bots reaches a champion and a prize", async () => {
       seen.add(room.phase);
       return room.phase === "game_over";
     });
-    for (const phase of ["r1_question", "r1_summary", "grid_play", "grid_reveal", "final_question", "jackpot_decision"]) {
+    for (const phase of ["r1_question", "r1_summary", "grid_play", "grid_ask", "grid_reveal", "final_question", "jackpot_decision"]) {
       assert.ok(seen.has(phase), `never reached ${phase}`);
     }
     const view = room.viewFor("human-token-1");
@@ -106,7 +115,7 @@ test("a full game with bots reaches a champion and a prize", async () => {
   }
 });
 
-test("grid: impossible tiles pay out, a possible tile busts", async () => {
+test("grid: find impossibles, then answer the revealed second half", async () => {
   const room = makeRoom();
   room.settings.qualifierQuestions = 3;
   room.settings.gridRounds = 1;
@@ -115,20 +124,33 @@ test("grid: impossible tiles pay out, a possible tile busts", async () => {
   room.start("human-token-1");
   await until(() => room.phase === "grid_play");
   const tiles = room.grid.tiles;
-  const imp = tiles.map((t, i) => (t.impossible ? i : -1)).filter((i) => i >= 0);
-  const pos = tiles.map((t, i) => (!t.impossible ? i : -1)).filter((i) => i >= 0);
+  const idx = (fn) => tiles.map((t, i) => (fn(t) ? i : -1)).filter((i) => i >= 0);
+  const imp = idx((t) => t.impossible);
+  const wrong = idx((t) => !t.impossible && !t.correct);
+  const right = idx((t) => t.correct)[0];
+
+  // Part one: the second half of the question is hidden.
+  assert.strictEqual(room.viewFor("human-token-1").grid.ask, null);
   const before1 = room.players.get("human-token-1").score;
   const before2 = room.players.get("human-token-2").score;
   room.gridPick("human-token-1", imp[0]);
   room.gridPick("human-token-1", imp[1]);
   room.gridBank("human-token-1");
   room.gridPick("human-token-2", imp[0]);
-  room.gridPick("human-token-2", pos[0]);
+  room.gridPick("human-token-2", wrong[0]);
   assert.strictEqual(room.players.get("human-token-2").grid.status, "bust");
+
+  // Part two: question revealed, everyone picks one answer (busted players too).
+  await until(() => room.phase === "grid_ask");
+  assert.ok(room.viewFor("human-token-2").grid.ask.startsWith("…"));
+  assert.ok(room.gridAnswer("human-token-1", imp[0]).error, "can't pick a tile you know is impossible");
+  assert.ok(room.gridAnswer("human-token-1", right).ok);
+  assert.ok(room.gridAnswer("human-token-2", right).ok);
   await until(() => room.phase === "grid_reveal");
-  assert.strictEqual(room.players.get("human-token-1").score - before1, 200);
-  assert.strictEqual(room.players.get("human-token-2").score - before2, 0);
-  assert.strictEqual(room.pot, 200);
+  assert.strictEqual(room.players.get("human-token-1").score - before1, 200 + 200, "2 tiles + correct answer");
+  assert.strictEqual(room.players.get("human-token-2").score - before2, 200, "bust, but correct answer still counts");
+  assert.strictEqual(room.pot, 200 + 200 + 200);
+  assert.strictEqual(room.viewFor("human-token-1").reveal.correct, tiles[right].text);
   room.destroy();
 });
 

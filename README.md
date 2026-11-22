@@ -7,7 +7,7 @@ A real-time multiplayer quiz game inspired by the BBC One show *Impossible*. Eve
 | Round | What happens |
 |---|---|
 | **1 · The Qualifier** | Everyone answers at once. Correct = 100 points + up to 50 speed bonus. Pick the impossible answer and you lose 100 and are **frozen out of the next question**. The lowest scorers are eliminated (up to 4 go through). |
-| **2 · The Grid** | 9 answers, 1 category, 5 impossible answers hidden among them. Find them one at a time: each is worth 100 points and **£100 for the prize pot**. Hit a *possible* answer and you **bust**, losing that grid's haul. Bank whenever you like. Clear the whole grid for a +250 bonus. The top two reach the Final. |
+| **2 · The Grid** | A two-part question. Part 1 shows only the start (*"Which term used in the game of chess…"*) and 9 answers, 5 of which are impossible. Find them one at a time: each is worth 100 points and **£100 for the prize pot**. Hit a *possible* answer and you **bust**, losing that grid's haul. Bank whenever you like; clear all five for +250. Part 2 reveals the rest (*"…refers to one piece attacking two or more pieces at once?"*): pick the one correct answer for **+200 and £200**, even if you busted. The top two reach the Final. |
 | **3 · The Final** | Head to head, first to 3 correct answers. Pick the impossible answer and you're **out instantly**. |
 | **Jackpot** | The champion takes the prize pot, or risks it all on one hard question for £10,000. |
 
@@ -62,7 +62,7 @@ For a frontend hosted separately from the server, build it with `REACT_APP_SERVE
 
 ### Questions
 
-* Built-in: `impossible-online-backend/data/questions.json` (qualifier, final and jackpot questions; mark harder ones `"hard": true` for the jackpot) and `data/grids.json` (4 valid + 5 impossible per grid).
+* Built-in: `impossible-online-backend/data/questions.json` (qualifier, final and jackpot questions; mark harder ones `"hard": true` for the jackpot) and `data/grids.json` (two-part grids: `lead` + `ask`, 1 `correct`, 3 more `possible`, 5 `impossible` each with a reason shown at the reveal).
 * Database: `db/schema.sql` matches the original `questions` / `grid_questions` tables (plus an optional `hard` column). `npm run db:seed` copies the built-in questions into your database.
 
 ## Project layout

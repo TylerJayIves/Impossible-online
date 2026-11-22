@@ -117,6 +117,7 @@ io.on("connection", (socket) => {
   hostAction("answer", ({ room, token }, { choice }) => room.answer(token, choice));
   hostAction("gridPick", ({ room, token }, { index }) => room.gridPick(token, index));
   hostAction("gridBank", ({ room, token }) => room.gridBank(token));
+  hostAction("gridAnswer", ({ room, token }, { index }) => room.gridAnswer(token, index));
   hostAction("jackpotDecision", ({ room, token }, { gamble }) => room.jackpotDecision(token, !!gamble));
 
   socket.on("react", ({ emoji } = {}, ack) => {

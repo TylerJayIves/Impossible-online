@@ -17,9 +17,9 @@ const INTROS = {
     title: "The Grid",
     color: "text-neon-gold",
     lines: [
-      "Find the 5 impossible answers hidden among 9",
-      "Each one adds £100 to the prize pot",
+      "You see half a question and 9 answers. Find the 5 that are impossible: £100 each",
       "Pick a possible answer and you BUST. Bank to stay safe",
+      "Then the rest of the question appears: pick the one correct answer for a bonus",
     ],
   },
   final_intro: {
@@ -200,7 +200,7 @@ export function GameOver({ state, game, me }) {
 }
 
 export function Scoreboard({ state, me }) {
-  const showAnswered = ["r1_question", "final_question", "jackpot_question"].includes(state.phase);
+  const showAnswered = ["r1_question", "final_question", "jackpot_question", "grid_ask"].includes(state.phase);
   const rank = (p) => (p.status === "playing" ? 2 : p.status === "out" ? 1 : 0);
   const list = [...state.players].sort((a, b) => rank(b) - rank(a) || b.score - a.score);
   return (

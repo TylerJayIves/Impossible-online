@@ -164,13 +164,18 @@ export function HowToPlay({ onClose }) {
         <p>The lowest scorers are knocked out at the end of the round.</p>
       </Section>
       <Section n={2} title="The Grid" color="text-neon-gold">
-        <p>Nine answers, one category. Five of them are impossible. Find them one at a time.</p>
         <p>
-          Each impossible answer you find is worth 100 points and adds <b>£100 to the prize pot</b>. Clear the whole grid for a
-          250 bonus.
+          A two-part question. First you only see the start, e.g. <i>"Which term used in the game of chess…"</i>, and nine answers.
+          Five of them are impossible: they could never finish the question.
         </p>
         <p>
-          Hit a possible answer and you <b>bust</b>, losing everything from that grid. <b>Bank</b> whenever you like to keep it.
+          <b>Part 1:</b> find the impossible answers one at a time. Each is worth 100 points and adds <b>£100 to the prize pot</b>.
+          Clear all five for a 250 bonus. Hit a possible answer and you <b>bust</b>, losing that grid's haul. <b>Bank</b> whenever
+          you like to keep it.
+        </p>
+        <p>
+          <b>Part 2:</b> the rest of the question appears, e.g. <i>"…refers to one piece attacking two pieces at once?"</i> Pick the
+          one correct answer for <b>200 points and £200</b>, even if you busted.
         </p>
         <p>The top two go through to the Final.</p>
       </Section>

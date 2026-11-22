@@ -6,7 +6,12 @@ const DATA_DIR = path.join(__dirname, "..", "data");
 /**
  * Normalised shapes used by the game engine:
  *   Qualifier: { id, text, correct, wrong: [..], impossible, why, hard }
- *   Grid:      { id, category, tiles: [{ text, impossible }] }
+ *   Grid:      { id, lead, ask, tiles: [{ text, impossible, correct, why }] }
+ *
+ * A grid is a two-part question. Players first see only the `lead`
+ * ("Which term used in the game of chess…") and hunt the 5 impossible
+ * tiles. Then the `ask` is revealed ("…refers to one piece attacking two
+ * pieces at once?") and they pick the single correct tile.
  */
 function loadLocal() {
   const qualifiers = JSON.parse(
@@ -25,10 +30,12 @@ function loadLocal() {
     fs.readFileSync(path.join(DATA_DIR, "grids.json"), "utf8")
   ).map((g, i) => ({
     id: `local-g${i}`,
-    category: g.category,
+    lead: g.lead,
+    ask: g.ask,
     tiles: [
-      ...g.valid.map((text) => ({ text, impossible: false })),
-      ...g.impossible.map((text) => ({ text, impossible: true })),
+      { text: g.correct, impossible: false, correct: true, why: null },
+      ...g.possible.map((text) => ({ text, impossible: false, correct: false, why: null })),
+      ...Object.entries(g.impossible).map(([text, why]) => ({ text, impossible: true, correct: false, why })),
     ],
   }));
 
@@ -65,13 +72,26 @@ function fromDbRows(questionRows, gridRows) {
     .map((r) => {
       const tiles = [];
       for (let i = 1; i <= 9; i++) {
-        if (r[`answer_${i}`]) {
-          tiles.push({ text: r[`answer_${i}`], impossible: !!r[`impossible_${i}`] });
+        const text = r[`answer_${i}`];
+        if (text) {
+          tiles.push({
+            text,
+            impossible: !!r[`impossible_${i}`],
+            correct: !!r.correct_answer && text === r.correct_answer,
+            why: r[`impossible_reason_${i}`] || null,
+          });
         }
       }
-      return { id: `db-g${r.id}`, category: r.question, tiles };
+      return { id: `db-g${r.id}`, lead: r.question, ask: r.question_reveal, tiles };
     })
-    .filter((g) => g.tiles.length >= 4 && g.tiles.some((t) => t.impossible));
+    // Needs both halves of the question and exactly one correct, possible tile.
+    .filter(
+      (g) =>
+        g.ask &&
+        g.tiles.length >= 4 &&
+        g.tiles.some((t) => t.impossible) &&
+        g.tiles.filter((t) => t.correct && !t.impossible).length === 1
+    );
 
   return { qualifiers, grids };
 }
@@ -94,12 +114,12 @@ class QuestionBank {
       ]);
       const db = fromDbRows(q.rows, g.rows);
       const seenText = new Set(this.qualifiers.map((x) => x.text.toLowerCase()));
-      const seenCat = new Set(this.grids.map((x) => x.category.toLowerCase()));
+      const seenCat = new Set(this.grids.map((x) => `${x.lead} ${x.ask}`.toLowerCase()));
       db.qualifiers.forEach((x) => {
         if (!seenText.has(x.text.toLowerCase())) this.qualifiers.push(x);
       });
       db.grids.forEach((x) => {
-        if (!seenCat.has(x.category.toLowerCase())) this.grids.push(x);
+        if (!seenCat.has(`${x.lead} ${x.ask}`.toLowerCase())) this.grids.push(x);
       });
       this.source = "built-in + database";
       console.log(
