@@ -11,6 +11,8 @@ A real-time multiplayer quiz game inspired by the BBC One show *Impossible*. Eve
 | **3 · The Final** | Head to head, first to 3 correct answers. Pick the impossible answer and you're **out instantly**. |
 | **Jackpot** | The champion takes the prize pot, or risks it all on one hard question for £10,000. |
 
+**Host controls:** the host can **pause** the game for everyone at any point (⏸ button or the P key) and pick a **pace**: Normal, Relaxed (×1.5), Slow (×2) or Very slow (×3). Pace stretches every screen and answer clock, which suits big groups or slower reactors, and can be changed from the lobby or the pause screen mid-game.
+
 There are also room codes and invite links, bots for solo play or filling a room, host settings, spectators, emoji reactions, sound effects, reconnecting after a refresh, and keyboard shortcuts (1/2/3 or A/B/C).
 
 ## Running it locally

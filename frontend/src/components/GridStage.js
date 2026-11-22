@@ -16,7 +16,7 @@ export default function GridStage({ state, game, me }) {
   if (!grid) return null;
 
   const mine = grid.mine;
-  const canPick = !isReveal && mine && mine.status === "playing" && !busy;
+  const canPick = !isReveal && !state.paused && mine && mine.status === "playing" && !busy;
   const inGrid = players.filter((p) => p.status === "playing" && p.grid);
 
   const pick = async (i) => {
@@ -52,7 +52,7 @@ export default function GridStage({ state, game, me }) {
           Grid {state.progress.gridIndex} of {state.progress.gridTotal}
         </span>
       </div>
-      {!isReveal && <Timer endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} tick={canPick} />}
+      {!isReveal && <Timer endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} tick={canPick} />}
 
       <div className="my-5 text-center">
         <div className="label mb-1">Category</div>

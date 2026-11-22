@@ -50,7 +50,7 @@ export function RoundIntro({ state, game }) {
           Prize pot so far: <b className="font-display text-neon-gold">{money(state.pot)}</b>
         </p>
       )}
-      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} />
+      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} />
     </div>
   );
 }
@@ -99,7 +99,7 @@ export function Summary({ state, game }) {
           </ul>
         </div>
       </div>
-      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} />
+      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} />
     </div>
   );
 }
@@ -135,7 +135,7 @@ export function JackpotDecision({ state, game, me }) {
       ) : (
         <p className="mt-8 animate-pulse text-xl font-bold text-white/70">Waiting for {champ?.name} to decide…</p>
       )}
-      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} tick={isChamp} />
+      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} tick={isChamp} />
       {isChamp && <p className="mt-2 text-sm text-white/50">If time runs out you keep the pot.</p>}
     </div>
   );

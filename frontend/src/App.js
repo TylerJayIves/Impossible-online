@@ -6,7 +6,7 @@ import Lobby from "./components/Lobby";
 import QuestionStage from "./components/QuestionStage";
 import GridStage from "./components/GridStage";
 import { Feed, GameOver, JackpotDecision, Reactions, RoundIntro, Scoreboard, Summary } from "./components/Stages";
-import { HowToPlay, Logo } from "./components/common";
+import { HowToPlay, Logo, PaceSelector } from "./components/common";
 
 /** Plays sound effects as the show moves through its phases. */
 function useSoundCues(state, me) {
@@ -31,7 +31,71 @@ function useSoundCues(state, me) {
   }, [state, me]);
 }
 
-function Header({ state, game, onRules }) {
+const canPause = (state) => !!state.phaseEndsAt && !state.paused && state.phase !== "lobby" && state.phase !== "game_over";
+
+/** Shown to everyone while the host has the game paused. */
+function PauseOverlay({ state, game, me }) {
+  const isHost = me?.id === state.hostId;
+  const host = state.players.find((p) => p.id === state.hostId);
+  const [busy, setBusy] = useState(false);
+  const resume = async () => {
+    setBusy(true);
+    await game.send("resume");
+    setBusy(false);
+    sfx.whoosh();
+  };
+  useEffect(() => {
+    if (!isHost) return undefined;
+    const onKey = (e) => {
+      if (e.key === "p" || e.key === "P" || e.key === " ") {
+        e.preventDefault();
+        resume();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  return (
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-stage-950/80 p-4 backdrop-blur-sm animate-fadeIn" role="dialog" aria-label="Game paused">
+      <div className="panel w-full max-w-md p-6 text-center sm:p-8">
+        <div className="font-display text-6xl text-white title-glow">⏸</div>
+        <h2 className="mt-2 font-display text-4xl text-neon-cyan">Paused</h2>
+        <p className="mt-2 text-white/70">
+          {isHost ? "The clock is frozen for everyone." : `${host?.name || "The host"} paused the game. Hang tight!`}
+        </p>
+        <p className="mt-1 text-sm text-white/50">{Math.ceil((state.pausedRemaining || 0) / 1000)}s left on the clock</p>
+        {isHost ? (
+          <>
+            <button className="btn-primary mt-6 w-full py-4 text-2xl" onClick={resume} disabled={busy} autoFocus>
+              ▶ Resume
+            </button>
+            <div className="mt-4 text-left">
+              <PaceSelector state={state} game={game} />
+              <p className="mt-2 text-center text-xs text-white/40">A new pace starts from the next screen.</p>
+            </div>
+          </>
+        ) : (
+          <p className="mt-6 animate-pulse font-bold text-white/70">Waiting for the host to resume…</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Header({ state, game, me, onRules }) {
+  const isHost = me?.id === state.hostId;
+  const pause = async () => {
+    await game.send("pause");
+    sfx.click();
+  };
+  useEffect(() => {
+    if (!isHost) return undefined;
+    const onKey = (e) => {
+      if ((e.key === "p" || e.key === "P") && canPause(state) && !/input|textarea/i.test(e.target.tagName)) pause();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const [muted, setM] = useState(isMuted());
   const toggle = () => {
     setMuted(!muted);
@@ -48,6 +112,11 @@ function Header({ state, game, onRules }) {
       <div className="flex items-center gap-2">
         <span className="hidden rounded-full bg-white/10 px-3 py-1.5 font-display text-sm tracking-widest text-neon-gold sm:inline">{state.code}</span>
         {!game.connected && <span className="rounded-full bg-neon-red/20 px-3 py-1.5 text-sm text-neon-red animate-pulse">Reconnecting…</span>}
+        {isHost && canPause(state) && (
+          <button className="btn-secondary px-3 py-2 text-sm" onClick={pause} aria-label="Pause the game for everyone" title="Pause for everyone (P)">
+            ⏸<span className="hidden sm:inline">Pause</span>
+          </button>
+        )}
         <button className="btn-secondary px-3 py-2" onClick={toggle} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"}>
           {muted ? "🔇" : "🔊"}
         </button>
@@ -91,7 +160,7 @@ export default function App() {
   const inLobby = state.phase === "lobby";
   return (
     <div className="relative min-h-screen pb-24">
-      <Header state={state} game={game} onRules={() => setRules(true)} />
+      <Header state={state} game={game} me={me} onRules={() => setRules(true)} />
       <main data-phase={state.phase} className="relative z-10 mx-auto max-w-7xl px-4">
         {inLobby ? (
           <Stage state={state} game={game} me={me} />
@@ -107,6 +176,7 @@ export default function App() {
           </div>
         )}
       </main>
+      {state.paused && <PauseOverlay state={state} game={game} me={me} />}
       <Reactions game={game} players={state.players} />
       {rules && <HowToPlay onClose={() => setRules(false)} />}
     </div>

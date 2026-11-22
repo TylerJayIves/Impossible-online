@@ -98,6 +98,8 @@ io.on("connection", (socket) => {
 
   hostAction("updateSettings", ({ room, token }, patch) => room.updateSettings(token, patch));
   hostAction("addBot", ({ room, token }) => room.addBot(token));
+  hostAction("pause", ({ room, token }) => room.pause(token));
+  hostAction("resume", ({ room, token }) => room.resume(token));
   hostAction("startGame", ({ room, token }) => room.start(token));
   hostAction("playAgain", ({ room, token }) => room.playAgain(token));
   hostAction("kick", ({ room, token }, { playerId }) => {

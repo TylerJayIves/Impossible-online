@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Avatar } from "./common";
+import { Avatar, PaceSelector } from "./common";
 
 function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled }) {
   return (
@@ -133,6 +133,7 @@ export default function Lobby({ state, game, me }) {
             onChange={set("gridRounds")}
             disabled={!isHost}
           />
+          <PaceSelector state={state} game={game} disabled={!isHost} />
         </div>
         <div className="mt-auto pt-6">
           {error && <p className="mb-3 text-center text-neon-red">{error}</p>}

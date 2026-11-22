@@ -26,7 +26,12 @@ const DEFAULT_SETTINGS = {
   answerTime: 15,
   gridRounds: 3,
   jackpot: 10000,
+  pace: 1, // multiplies every screen and answer clock (see PACES)
 };
+
+// Normal, Relaxed, Slow, Very slow
+const PACES = [1, 1.5, 2, 3];
+const PACE_NAMES = ["Normal", "Relaxed", "Slow", "Very slow"];
 
 const SETTING_LIMITS = {
   qualifierQuestions: [3, 20],
@@ -124,6 +129,8 @@ class Room {
     this.finalIndex = 0;
     this.feed = [];
     this.earlyScheduled = false;
+    this.paused = false;
+    this.pausedRemaining = null;
     for (const p of this.players.values()) {
       Object.assign(p, Room.freshPlayerState());
       p.status = "playing";
@@ -166,6 +173,8 @@ class Room {
     this.clearTimers();
     this.phase = phase;
     this.earlyScheduled = false;
+    this.paused = false;
+    this.pausedRemaining = null;
     this.phaseDuration = duration || null;
     this.phaseEndsAt = duration ? Date.now() + duration : null;
     if (duration && onEnd) {
@@ -195,12 +204,69 @@ class Room {
   endPhaseSoon() {
     if (this.earlyScheduled || !this.phaseEnd) return;
     this.earlyScheduled = true;
+    if (this.paused) {
+      this.pausedRemaining = Math.min(this.pausedRemaining, this.timings.earlyAdvance);
+      return;
+    }
     clearTimeout(this.timer);
     this.botTimers.forEach(clearTimeout);
     this.botTimers = [];
     const delay = this.timings.earlyAdvance;
     this.phaseEndsAt = Date.now() + delay;
     this.timer = setTimeout(() => this.runPhaseEnd(), delay);
+  }
+
+  /** A phase length, stretched by the room's pace setting. */
+  paced(key) {
+    return Math.round(this.timings[key] * this.settings.pace);
+  }
+
+  answerWindow() {
+    return Math.round(this.settings.answerTime * 1000 * this.timingScale * this.settings.pace);
+  }
+
+  // ───────────────────────────── pause ─────────────────────────────
+
+  /** Host-only: freezes the clock (and the bots) for everyone. */
+  pause(token) {
+    if (!this.isHost(token)) return { error: "Only the host can pause." };
+    if (this.paused) return { ok: true };
+    if (!this.phaseEnd || !this.phaseEndsAt) return { error: "There's nothing to pause right now." };
+    this.paused = true;
+    this.pausedRemaining = Math.max(0, this.phaseEndsAt - Date.now());
+    this.clearTimers();
+    this.phaseEndsAt = null;
+    this.addFeed(`${this.players.get(token).name} paused the game ⏸`, "info");
+    this.changed();
+    return { ok: true };
+  }
+
+  resume(token) {
+    if (!this.isHost(token)) return { error: "Only the host can resume." };
+    if (!this.paused) return { ok: true };
+    this.paused = false;
+    // Give everyone a few seconds to get their bearings if the clock was nearly out.
+    const remaining = this.earlyScheduled
+      ? this.pausedRemaining
+      : Math.max(this.pausedRemaining, Math.min(3000 * this.timingScale, this.phaseDuration || 0));
+    this.pausedRemaining = null;
+    this.phaseEndsAt = Date.now() + remaining;
+    this.timer = setTimeout(() => this.runPhaseEnd(), remaining);
+    if (!this.earlyScheduled) this.scheduleBots(remaining);
+    this.addFeed(`${this.players.get(token).name} resumed the game ▶`, "info");
+    this.changed();
+    return { ok: true };
+  }
+
+  /** (Re)starts whatever the bots should be doing in the current phase. */
+  scheduleBots(windowMs) {
+    if (QUESTION_PHASES.includes(this.phase)) {
+      this.scheduleBotAnswers(windowMs, { hard: this.phase === "jackpot_question" });
+    } else if (this.phase === "grid_play") {
+      this.scheduleBotGrid();
+    } else if (this.phase === "jackpot_decision") {
+      this.scheduleBotJackpotDecision();
+    }
   }
 
   botTimeout(fn, ms) {
@@ -378,7 +444,20 @@ class Room {
   // ───────────────────────────── host controls ─────────────────────────────
 
   updateSettings(token, patch = {}) {
-    if (!this.isHost(token) || this.phase !== "lobby") return { error: "Only the host can change settings in the lobby." };
+    if (!this.isHost(token)) return { error: "Only the host can change settings." };
+    if (patch.pace !== undefined) {
+      const pace = Number(patch.pace);
+      if (!PACES.includes(pace)) return { error: "Unknown pace." };
+      // Applies from the next screen onwards, so it's safe mid-game.
+      if (pace !== this.settings.pace && this.phase !== "lobby") {
+        this.addFeed(`Pace changed to ${PACE_NAMES[PACES.indexOf(pace)]}`, "info");
+      }
+      this.settings.pace = pace;
+    }
+    if (this.phase !== "lobby") {
+      this.changed();
+      return { ok: true };
+    }
     for (const [key, [min, max]] of Object.entries(SETTING_LIMITS)) {
       if (patch[key] !== undefined) {
         const n = Math.round(Number(patch[key]));
@@ -426,7 +505,7 @@ class Room {
     if (contestants.length < 2) return { error: "You need at least 2 contestants. Add a bot to play solo!" };
     this.resetGame();
     this.addFeed("Welcome to Impossible! Avoid the impossible answers…", "info");
-    this.setPhase("r1_intro", this.timings.intro, this.nextQualifier);
+    this.setPhase("r1_intro", this.paced("intro"), this.nextQualifier);
     return { ok: true };
   }
 
@@ -467,6 +546,7 @@ class Room {
 
   answer(token, choice) {
     const p = this.players.get(token);
+    if (this.paused) return { error: "The game is paused." };
     if (!QUESTION_PHASES.includes(this.phase) || this.earlyScheduled) return { error: "Too late!" };
     if (!this.eligibleToAnswer(p)) return { error: "You can't answer this one." };
     if (p.answer) return { error: "You've already locked in." };
@@ -526,14 +606,14 @@ class Room {
       p.frozen = p.status === "playing" && p.freezeNext;
       p.freezeNext = false;
     }
-    const windowMs = this.settings.answerTime * 1000 * this.timingScale;
+    const windowMs = this.answerWindow();
     this.setPhase("r1_question", windowMs, this.revealQualifier);
     this.scheduleBotAnswers(windowMs);
     this.checkAllDone();
   }
 
   revealQualifier() {
-    const windowMs = this.settings.answerTime * 1000 * this.timingScale;
+    const windowMs = this.answerWindow();
     const eligible = this.list.filter((p) => p.status === "playing" && !p.frozen);
     const allImpossible =
       eligible.length > 1 && eligible.every((p) => this.classify(p.answer?.choice) === "impossible");
@@ -573,7 +653,7 @@ class Room {
       results,
       spared: allImpossible,
     };
-    this.setPhase("r1_reveal", this.timings.reveal, this.nextQualifier);
+    this.setPhase("r1_reveal", this.paced("reveal"), this.nextQualifier);
   }
 
   qualifierSummary() {
@@ -599,14 +679,14 @@ class Room {
       next: "The Grid",
     };
     if (eliminated.length) this.addFeed(`${eliminated.map((p) => p.name).join(", ")} didn't make it to The Grid`, "bad");
-    this.setPhase("r1_summary", this.timings.summary, this.startGrid);
+    this.setPhase("r1_summary", this.paced("summary"), this.startGrid);
   }
 
   // ───────────────────────────── Round 2: The Grid ─────────────────────────────
 
   startGrid() {
     this.summary = null;
-    this.setPhase("grid_intro", this.timings.intro, this.nextGrid);
+    this.setPhase("grid_intro", this.paced("intro"), this.nextGrid);
   }
 
   nextGrid() {
@@ -622,12 +702,13 @@ class Room {
     };
     this.reveal = null;
     for (const p of this.playing()) p.grid = { picks: [], status: "playing", found: 0 };
-    this.setPhase("grid_play", this.timings.gridPlay, this.revealGrid);
+    this.setPhase("grid_play", this.paced("gridPlay"), this.revealGrid);
     this.scheduleBotGrid();
   }
 
   gridPick(token, index) {
     const p = this.players.get(token);
+    if (this.paused) return { error: "The game is paused." };
     if (this.phase !== "grid_play" || this.earlyScheduled) return { error: "Too late!" };
     if (!p || p.status !== "playing" || !p.grid || p.grid.status !== "playing") return { error: "You can't pick right now." };
     const i = Number(index);
@@ -651,6 +732,7 @@ class Room {
 
   gridBank(token) {
     const p = this.players.get(token);
+    if (this.paused) return { error: "The game is paused." };
     if (this.phase !== "grid_play" || !p || !p.grid || p.grid.status !== "playing") return { error: "Nothing to bank." };
     p.grid.status = "banked";
     if (p.grid.found) this.addFeed(`${p.name} banked £${p.grid.found * GRID_TILE_PRIZE}`, "good");
@@ -702,7 +784,7 @@ class Room {
     this.pot += potGain;
     if (potGain) this.addFeed(`£${potGain} added to the prize pot!`, "good");
     this.reveal = { grid: results, potGain };
-    this.setPhase("grid_reveal", this.timings.gridReveal, this.nextGrid);
+    this.setPhase("grid_reveal", this.paced("gridReveal"), this.nextGrid);
   }
 
   gridSummary() {
@@ -722,7 +804,7 @@ class Room {
       next: "The Final",
     };
     if (eliminated.length) this.addFeed(`${eliminated.map((p) => p.name).join(", ")} fell at The Grid`, "bad");
-    this.setPhase("grid_summary", this.timings.summary, this.startFinal);
+    this.setPhase("grid_summary", this.paced("summary"), this.startFinal);
   }
 
   // ───────────────────────────── Round 3: The Final ─────────────────────────────
@@ -731,14 +813,14 @@ class Room {
     this.summary = null;
     for (const p of this.playing()) p.finalPoints = 0;
     this.finalIndex = 0;
-    this.setPhase("final_intro", this.timings.intro, this.nextFinalQuestion);
+    this.setPhase("final_intro", this.paced("intro"), this.nextFinalQuestion);
   }
 
   nextFinalQuestion() {
     this.finalIndex++;
     this.presentQuestion(this.bank.drawQualifier(this.usedQuestions));
-    this.setPhase("final_question", this.timings.finalAnswer, this.revealFinal);
-    this.scheduleBotAnswers(this.timings.finalAnswer);
+    this.setPhase("final_question", this.paced("finalAnswer"), this.revealFinal);
+    this.scheduleBotAnswers(this.paced("finalAnswer"));
     this.checkAllDone();
   }
 
@@ -799,7 +881,7 @@ class Room {
     };
     this.setPhase(
       "final_reveal",
-      this.timings.finalReveal,
+      this.paced("finalReveal"),
       champion ? () => this.crownChampion(champion) : this.nextFinalQuestion
     );
   }
@@ -815,19 +897,24 @@ class Room {
     this.question = null;
     this.reveal = null;
     this.addFeed(`${champion.name} is the champion! 🏆`, "good");
-    this.setPhase("jackpot_decision", this.timings.jackpotDecision, () => this.jackpotDecision(champion.token, false, true));
-    if (champion.isBot) {
-      this.botTimeout(() => {
-        const gamble = this.pot < 1000 || Math.random() < 0.5;
-        this.jackpotDecision(champion.token, gamble);
-      }, rand(2500, 5000) * this.timingScale);
-    }
+    this.setPhase("jackpot_decision", this.paced("jackpotDecision"), () => this.jackpotDecision(champion.token, false, true));
+    this.scheduleBotJackpotDecision();
+  }
+
+  scheduleBotJackpotDecision() {
+    const champion = this.byId(this.champion);
+    if (!champion || !champion.isBot) return;
+    this.botTimeout(() => {
+      const gamble = this.pot < 1000 || Math.random() < 0.5;
+      this.jackpotDecision(champion.token, gamble);
+    }, rand(2500, 5000) * this.timingScale);
   }
 
   // ───────────────────────────── Jackpot ─────────────────────────────
 
   jackpotDecision(token, gamble, timedOut = false) {
     const p = this.players.get(token);
+    if (this.paused && !timedOut) return { error: "The game is paused." };
     if (this.phase !== "jackpot_decision" || !p || p.id !== this.champion) return { error: "Not your decision!" };
     this.jackpotChoice = gamble ? "gamble" : "take";
     if (!gamble) {
@@ -841,8 +928,8 @@ class Room {
     }
     this.addFeed(`${p.name} risks it all for £${this.settings.jackpot.toLocaleString("en-GB")}!`, "info");
     this.presentQuestion(this.bank.drawQualifier(this.usedQuestions, { hard: true }));
-    this.setPhase("jackpot_question", this.timings.jackpotAnswer, this.revealJackpot);
-    this.scheduleBotAnswers(this.timings.jackpotAnswer, { hard: true });
+    this.setPhase("jackpot_question", this.paced("jackpotAnswer"), this.revealJackpot);
+    this.scheduleBotAnswers(this.paced("jackpotAnswer"), { hard: true });
     return { ok: true };
   }
 
@@ -863,7 +950,7 @@ class Room {
         : `${champ?.name || "The champion"} lost it all…`,
       result === "correct" ? "good" : "bad"
     );
-    this.setPhase("jackpot_reveal", this.timings.jackpotReveal, this.gameOver);
+    this.setPhase("jackpot_reveal", this.paced("jackpotReveal"), this.gameOver);
   }
 
   gameOver() {
@@ -936,6 +1023,9 @@ class Room {
       youId: me ? me.id : null,
       settings: this.settings,
       settingLimits: SETTING_LIMITS,
+      paces: PACES.map((value, i) => ({ value, name: PACE_NAMES[i] })),
+      paused: !!this.paused,
+      pausedRemaining: this.paused ? this.pausedRemaining : null,
       pot: this.pot,
       progress: {
         r1Index: this.r1Index,
@@ -948,7 +1038,7 @@ class Room {
       players: this.list.map((p) => this.publicPlayer(p)),
       question: showQuestion ? { text: this.question.text, options: this.question.options, hard: this.question.hard } : null,
       myAnswer: me && me.answer ? me.answer.choice : null,
-      canAnswer: me ? this.eligibleToAnswer(me) && !me.answer && !this.earlyScheduled : false,
+      canAnswer: me ? this.eligibleToAnswer(me) && !me.answer && !this.earlyScheduled && !this.paused : false,
       reveal: this.reveal,
       grid,
       summary: this.summary,
@@ -961,4 +1051,4 @@ class Room {
   }
 }
 
-module.exports = { Room, DEFAULT_SETTINGS, BASE_TIMINGS, FINAL_TARGET, cleanName };
+module.exports = { Room, DEFAULT_SETTINGS, BASE_TIMINGS, FINAL_TARGET, PACES, cleanName };

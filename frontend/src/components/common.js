@@ -29,11 +29,15 @@ export function Avatar({ player, size = "md", ring = false }) {
 }
 
 /** Countdown driven by the server's deadline, so every player sees the same clock. */
-export function Timer({ endsAt, duration, now, tick = false, className = "" }) {
-  const [left, setLeft] = useState(() => Math.max(0, endsAt - now()));
+export function Timer({ endsAt, duration, now, tick = false, pausedLeft = null, className = "" }) {
+  const [left, setLeft] = useState(() => (pausedLeft ?? Math.max(0, endsAt - now())));
   const lastSecond = useRef(null);
 
   useEffect(() => {
+    if (pausedLeft !== null) {
+      setLeft(pausedLeft);
+      return undefined;
+    }
     if (!endsAt) return undefined;
     const update = () => {
       const ms = Math.max(0, endsAt - now());
@@ -45,27 +49,66 @@ export function Timer({ endsAt, duration, now, tick = false, className = "" }) {
     update();
     const id = setInterval(update, 100);
     return () => clearInterval(id);
-  }, [endsAt, now, tick]);
+  }, [endsAt, now, tick, pausedLeft]);
 
-  if (!endsAt || !duration) return null;
+  if ((!endsAt && pausedLeft === null) || !duration) return null;
+  const paused = pausedLeft !== null;
   const pct = Math.max(0, Math.min(100, (left / duration) * 100));
   const sec = Math.ceil(left / 1000);
   const urgent = sec <= 5;
   return (
     <div className={`w-full ${className}`} role="timer" aria-label={`${sec} seconds left`}>
       <div className="mb-1 flex items-center justify-end">
-        <span className={`font-display text-2xl tabular-nums ${urgent ? "text-neon-red animate-pulse" : "text-neon-cyan"}`}>
-          {sec}
+        <span className={`font-display text-2xl tabular-nums ${paused ? "text-white/50" : urgent ? "text-neon-red animate-pulse" : "text-neon-cyan"}`}>
+          {paused ? `⏸ ${sec}` : sec}
         </span>
       </div>
       <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
         <div
           className={`h-full rounded-full transition-[width] duration-100 ease-linear ${
-            urgent ? "bg-neon-red" : "bg-gradient-to-r from-neon-cyan to-neon-pink"
+            paused ? "bg-white/30" : urgent ? "bg-neon-red" : "bg-gradient-to-r from-neon-cyan to-neon-pink"
           }`}
           style={{ width: `${pct}%` }}
         />
       </div>
+    </div>
+  );
+}
+
+const PACE_HINTS = {
+  1: "The standard show.",
+  1.5: "50% more time on every screen and answer clock.",
+  2: "Double time everywhere. Great for big groups.",
+  3: "Triple time. Nobody gets rushed.",
+};
+
+/** Host picks how long every screen and answer clock lasts. */
+export function PaceSelector({ state, game, disabled = false }) {
+  const current = state.settings.pace;
+  const qualifierSeconds = Math.round(state.settings.answerTime * current);
+  return (
+    <div className="rounded-2xl bg-white/5 px-4 py-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-medium text-white/80">Pace</span>
+        <span className="text-xs text-white/50">Qualifier answers: {qualifierSeconds}s</span>
+      </div>
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/30 p-1" role="radiogroup" aria-label="Pace">
+        {state.paces.map((p) => (
+          <button
+            key={p.value}
+            role="radio"
+            aria-checked={current === p.value}
+            disabled={disabled}
+            onClick={() => game.send("updateSettings", { pace: p.value })}
+            className={`rounded-lg px-1 py-2 text-xs font-bold transition sm:text-sm ${
+              current === p.value ? "bg-neon-cyan text-stage-950" : "text-white/70 hover:bg-white/10 disabled:hover:bg-transparent"
+            }`}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-white/50">{PACE_HINTS[current]}</p>
     </div>
   );
 }

@@ -145,3 +145,42 @@ test("reconnecting keeps your place; lobby drops absent players", async () => {
   assert.strictEqual(room.players.size, 1);
   room.destroy();
 });
+
+test("host can pause and resume; the clock, the bots and answers all stop", async () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Guest", socketId: "s2" });
+  room.addBot("human-token-1");
+  room.start("human-token-1");
+  await until(() => room.phase === "r1_question");
+  assert.ok(room.pause("human-token-2").error, "only the host can pause");
+  assert.ok(room.pause("human-token-1").ok);
+  const view = room.viewFor("human-token-2");
+  assert.strictEqual(view.paused, true);
+  assert.ok(view.pausedRemaining > 0);
+  assert.ok(room.answer("human-token-2", room.question.correct).error, "no answering while paused");
+  await wait(room.answerWindow() * 3);
+  assert.strictEqual(room.phase, "r1_question", "phase must not end while paused");
+  assert.ok(room.list.filter((p) => p.isBot).every((b) => !b.answer), "bots wait too");
+  assert.ok(room.resume("human-token-1").ok);
+  assert.strictEqual(room.paused, false);
+  assert.ok(room.answer("human-token-2", room.question.correct).ok);
+  await until(() => room.phase === "r1_reveal");
+  room.destroy();
+});
+
+test("pace stretches every timer and can change mid-game", async () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.addBot("human-token-1");
+  assert.ok(room.updateSettings("human-token-1", { pace: 7 }).error);
+  room.updateSettings("human-token-1", { pace: 2 });
+  room.start("human-token-1");
+  assert.strictEqual(room.phaseDuration, room.timings.intro * 2);
+  assert.ok(room.updateSettings("human-token-1", { pace: 3 }).ok, "pace can change mid-game");
+  assert.ok(room.updateSettings("human-token-1", { qualifierQuestions: 3 }).ok);
+  assert.strictEqual(room.settings.qualifierQuestions, 10, "other settings stay locked mid-game");
+  await until(() => room.phase === "r1_question");
+  assert.strictEqual(room.phaseDuration, room.settings.answerTime * 1000 * 0.01 * 3);
+  room.destroy();
+});
