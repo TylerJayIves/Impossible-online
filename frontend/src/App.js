@@ -6,6 +6,7 @@ import Lobby from "./components/Lobby";
 import QuestionStage from "./components/QuestionStage";
 import GridStage from "./components/GridStage";
 import { Feed, GameOver, JackpotDecision, Reactions, RoundIntro, Scoreboard, Summary } from "./components/Stages";
+import { AudienceBoard, AudienceCards } from "./components/Audience";
 import { HowToPlay, Icon, Logo, PaceSelector } from "./components/common";
 
 /** Plays sound effects as the show moves through its phases. */
@@ -161,11 +162,15 @@ export default function App() {
           <Stage state={state} game={game} me={me} />
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-            <div key={state.phase.split("_")[0] + (state.phase.endsWith("_intro") ? "i" : "")}>
-              <Stage state={state} game={game} me={me} />
+            <div className="min-w-0">
+              <AudienceCards state={state} game={game} />
+              <div key={state.phase.split("_")[0] + (state.phase.endsWith("_intro") ? "i" : "")}>
+                <Stage state={state} game={game} me={me} />
+              </div>
             </div>
             <div className="space-y-4">
               <Scoreboard state={state} me={me} />
+              <AudienceBoard state={state} me={me} />
               <Feed feed={state.feed} />
             </div>
           </div>

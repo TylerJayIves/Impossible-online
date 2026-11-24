@@ -56,8 +56,25 @@ function ResultBanner({ result, kind, state }) {
   return <div className={`mt-5 rounded-2xl px-4 py-3 text-center text-lg font-bold animate-pop ${styles[r]}`}>{text}</div>;
 }
 
+function AudienceResult({ result }) {
+  if (!result) return null;
+  const text =
+    result.result === "correct"
+      ? `Audience play-along: correct! +${result.delta}`
+      : result.result === "impossible"
+      ? `Audience play-along: impossible! ${result.delta}`
+      : "Audience play-along: wrong, no points.";
+  const cls = result.result === "correct" ? "bg-neon-lime/15 text-neon-lime" : result.result === "impossible" ? "bg-neon-pink/15 text-neon-pink" : "bg-white/10 text-white/70";
+  return <div className={`mt-5 rounded-2xl px-4 py-3 text-center text-lg font-bold animate-pop ${cls}`}>{text}</div>;
+}
+
 export default function QuestionStage({ state, game, me }) {
-  const { phase, question, reveal, myAnswer, canAnswer, players } = state;
+  const { phase, question, reveal, players } = state;
+  // Knocked-out players and spectators play along from the audience for audience points.
+  const aud = state.audience;
+  const playingAlong = !!aud?.isAudience;
+  const canAnswer = playingAlong ? !!aud.canPlayAlong : state.canAnswer;
+  const myAnswer = playingAlong ? aud.answer?.choice || null : state.myAnswer;
   const kind = phase.split("_")[0]; // r1 | final | jackpot
   const isReveal = phase.endsWith("_reveal");
   const [pending, setPending] = useState(null);
@@ -85,7 +102,7 @@ export default function QuestionStage({ state, game, me }) {
     if (!canAnswer || pending || myAnswer) return;
     setPending(opt);
     sfx.lock();
-    const res = await game.send("answer", { choice: opt });
+    const res = await game.send(playingAlong ? "audienceAnswer" : "answer", { choice: opt });
     if (res.error) {
       setPending(null);
       setError(res.error);
@@ -122,9 +139,13 @@ export default function QuestionStage({ state, game, me }) {
 
   let status = null;
   if (!isReveal) {
-    if (me?.status === "spectator") status = "You're watching from the audience. You'll play next game!";
-    else if (kind === "jackpot" && me?.id !== state.champion) status = `${champion?.name} is going for the jackpot…`;
-    else if (me?.status === "out") status = "You've been knocked out. Enjoy the show!";
+    if (playingAlong) {
+      status = selected
+        ? "Locked in from the audience. Let's see how the contestants do…"
+        : `You're in the audience: play along for +50 audience points (an impossible answer costs 50).${
+            kind === "jackpot" ? ` ${champion?.name} is going for the jackpot!` : ""
+          }`;
+    } else if (kind === "jackpot" && me?.id !== state.champion) status = `${champion?.name} is going for the jackpot…`;
     else if (kind === "r1" && me?.frozen) status = "You're FROZEN for this question after picking an impossible answer.";
     else if (selected) status = `Locked in! Waiting for the others… (${answeredCount}/${eligible.length})`;
   }
@@ -187,6 +208,7 @@ export default function QuestionStage({ state, game, me }) {
       {status && <p className="mt-5 rounded-2xl bg-white/5 px-4 py-3 text-center font-medium text-white/80">{status}</p>}
       {error && <p className="mt-3 text-center text-neon-red">{error}</p>}
       {isReveal && <ResultBanner result={myResult} kind={kind} state={state} />}
+      {isReveal && playingAlong && <AudienceResult result={reveal?.audience?.[me?.id]} />}
       {isReveal && kind === "jackpot" && me?.id !== state.champion && (
         <div className="mt-5 text-center font-display text-2xl animate-pop">
           {reveal?.jackpotWon ? (

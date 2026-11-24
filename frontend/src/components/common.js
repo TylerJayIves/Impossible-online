@@ -228,6 +228,25 @@ export function HowToPlay({ onClose }) {
           The champion can walk away with the prize pot, or risk it all on one hard question for the jackpot.
         </p>
       </div>
+      <div className="mt-5 rounded-2xl border border-neon-cyan/40 bg-neon-cyan/10 p-4">
+        <div className="mb-1 font-display text-lg text-neon-cyan">Knocked out? Join the audience</div>
+        <div className="space-y-1 text-white/80">
+          <p>Players who are knocked out (and anyone watching) keep playing for audience points, on their own leaderboard:</p>
+          <p>
+            <b>Pick the champion:</b> back a contestant to win, for 300. Change your mind until The Final starts.
+          </p>
+          <p>
+            <b>Play along:</b> answer every question yourself. Right +50, impossible −50.
+          </p>
+          <p>
+            <b>Grid call:</b> who will find the most impossible answers in each grid? +100.
+          </p>
+          <p>
+            <b>Jackpot call:</b> will the champion take the money or gamble? +100.
+          </p>
+          <p>The top scorer is crowned Best predictor at the end.</p>
+        </div>
+      </div>
     </Modal>
   );
 }
