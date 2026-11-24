@@ -1,0 +1,83 @@
+# Impossible Online
+
+A real-time multiplayer quiz game inspired by the BBC One show *Impossible*. Every question has a **right** answer, a **wrong** answer and an **impossible** answer, one that can't be true however you look at it. Avoid the impossible!
+
+## How the game plays
+
+| Round | What happens |
+|---|---|
+| **1 · The Qualifier** | Everyone answers at once. Correct = 100 points + up to 50 speed bonus. Pick the impossible answer and you lose 100 and are **frozen out of the next question**. The lowest scorers are eliminated (up to 4 go through). |
+| **2 · The Grid** | A two-part question. Part 1 shows only the start (*"Which term used in the game of chess…"*) and 9 answers, 5 of which are impossible. Find them one at a time: each is worth 100 points and **£100 for the prize pot**. Hit a *possible* answer and you **bust**, losing that grid's haul. Bank whenever you like; clear all five for +250. Part 2 reveals the rest (*"…refers to one piece attacking two or more pieces at once?"*): pick the one correct answer for **+200 and £200**, even if you busted. The top two reach the Final. |
+| **3 · The Final** | Head to head, first to 3 correct answers. Pick the impossible answer and you're **out instantly**. |
+| **Jackpot** | The champion takes the prize pot, or risks it all on one hard question for £10,000. |
+
+**Host controls:** the host can **freeze the clock** for everyone at any point (⏸ button or the P key). Players can still answer while it is frozen, so nobody gets timed out; once everyone has answered, the game carries on by itself and pick a **pace**: Normal, Relaxed (×1.5), Slow (×2) or Very slow (×3). Pace stretches every screen and answer clock, which suits big groups or slower reactors, and can be changed from the lobby or the pause screen mid-game.
+
+There are also room codes and invite links, bots for solo play or filling a room, host settings, spectators, emoji reactions, sound effects, reconnecting after a refresh, and keyboard shortcuts (1/2/3 or A/B/C).
+
+## Running it locally
+
+Requires Node 18+.
+
+```bash
+npm run install:all
+
+# Terminal 1: game server on :5000
+npm run dev:server        # or: cd impossible-online-backend && npm run dev:fast  (all timers ~3x faster)
+
+# Terminal 2: React dev server on :3000
+npm run dev:client
+```
+
+Open http://localhost:3000, host a game, then join from another tab (or add bots). Each browser tab is a separate player.
+
+### Production
+
+```bash
+npm run build   # builds the React app into frontend/build
+npm start       # the Express server serves the app and the game on $PORT
+```
+
+### Deploying to Render (free)
+
+`render.yaml` describes the whole setup, so there's nothing to configure by hand.
+
+1. Sign in at [render.com](https://render.com) with your GitHub account.
+2. **New → Blueprint**, pick this repository and the branch to deploy, then **Apply**.
+3. Wait for the first build (a few minutes). Render gives you an address like `https://impossible-online.onrender.com`. Send that to the people you want to play with.
+
+Every push to that branch redeploys automatically. On the free plan the server sleeps after about 15 minutes with nobody connected, so the first visit after a break takes up to a minute to wake it. Games in progress are lost if it restarts, which happens on every deploy.
+
+### Configuration (`impossible-online-backend/.env`, see `.env.example`)
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | Server port (default 5000) |
+| `DATABASE_URL` | Optional Postgres. Questions in it are **merged** with the built-in bank. Without it the game uses the built-in questions. |
+| `PGSSL` | `false` to disable SSL for remote databases |
+| `CLIENT_ORIGIN` | Restrict which site may connect (default: any) |
+| `TIMING_SCALE` | Multiply every timer, e.g. `0.3` for fast testing |
+
+For a frontend hosted separately from the server, build it with `REACT_APP_SERVER_URL=https://your-server`.
+
+### Questions
+
+* Built-in: `impossible-online-backend/data/questions.json` (qualifier, final and jackpot questions; mark harder ones `"hard": true` for the jackpot) and `data/grids.json` (two-part grids: `lead` + `ask`, 1 `correct`, 3 more `possible`, 5 `impossible` each with a reason shown at the reveal).
+* Database: `db/schema.sql` matches the original `questions` / `grid_questions` tables (plus an optional `hard` column). `npm run db:seed` copies the built-in questions into your database.
+
+## Project layout
+
+```
+impossible-online-backend/
+  server.js            Express + Socket.IO: rooms, events, serves the built app
+  game/Room.js         The game engine (state machine for every round, scoring, bots)
+  game/rooms.js        Room codes and per-player state broadcasts
+  game/questionBank.js Built-in + Postgres questions, no repeats within a room
+  test/                node:test suite (npm test)
+frontend/src/
+  App.js               Shell, phase routing, sound cues
+  lib/                 socket connection, game hook, synthesised sound effects
+  components/          Home, Lobby, QuestionStage, GridStage, intros, results, scoreboard
+```
+
+The server is authoritative: clients only send intents (answer, pick a tile, bank) and each player receives their own snapshot of the state. Correct and impossible answers are never sent to the browser until the reveal, so nobody can cheat by reading network traffic.

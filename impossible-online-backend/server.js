@@ -1,224 +1,160 @@
+require("dotenv").config();
 const express = require("express");
 const http = require("http");
-const { Server } = require("socket.io");
-const cors = require("cors");
-require("dotenv").config();
 const path = require("path");
-const { pool, getRandomQuestion } = require("./db");
-const { startGridRound, processGridAnswers } = require("./roundtwo"); // Ensure it's imported
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST"],
-  },
-});
-
-let players = [];
-let currentQuestion = null;
-let questionCount = 0;
-let currentRound = 1;
-
-const QUESTION_DELAY = 5000; //
+const fs = require("fs");
+const cors = require("cors");
+const { Server } = require("socket.io");
+const { pool } = require("./db");
+const { QuestionBank } = require("./game/questionBank");
+const { RoomRegistry } = require("./game/rooms");
 
 const PORT = process.env.PORT || 5000;
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "*";
+const TIMING_SCALE = Number(process.env.TIMING_SCALE) || 1; // e.g. 0.3 to speed up testing
+const REACTIONS = ["👏", "😱", "😂", "🔥", "🤯", "💀"];
 
-app.use(cors());
+const app = express();
+app.use(cors({ origin: CLIENT_ORIGIN }));
 app.use(express.json());
 
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: CLIENT_ORIGIN, methods: ["GET", "POST"] } });
+
+const bank = new QuestionBank();
+const rooms = new RoomRegistry({ io, bank, timingScale: TIMING_SCALE });
+
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true, questions: bank.stats(), ...rooms.stats() });
+});
+
+const isToken = (t) => typeof t === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(t);
+const reply = (ack, payload) => (typeof ack === "function" ? ack(payload) : undefined);
+
 io.on("connection", (socket) => {
-  // ✅ Check if this player has a `userId` from previous connection
-  const reconnectedPlayer = players.find(
-    (p) => p.userId === socket.handshake.query.userId
-  );
-  if (reconnectedPlayer) {
-    console.log(
-      `♻️ Reconnecting player ${reconnectedPlayer.name} with new socket ID.`
-    );
-    reconnectedPlayer.socketId = socket.id; // ✅ Update to new socket ID
-    return;
-  }
-  socket.on("joinGame", ({ name, userId }) => {
-    if (!name.trim()) return;
+  let lastReaction = 0;
 
-    const existingPlayer = players.find((p) => p.userId === userId);
+  /** Resolves the room + token this socket is bound to. */
+  const ctx = () => {
+    const room = rooms.get(socket.data.code);
+    if (!room || !room.players.has(socket.data.token)) return null;
+    return { room, token: socket.data.token };
+  };
 
-    if (!existingPlayer) {
-      players.push({
-        socketId: socket.id, // ✅ Track socket ID
-        userId, // ✅ Persist this across rounds
-        name,
-        ready: false,
-        answer: null,
-        points: 0,
-        skipped: false,
-        skippedRounds: 0,
-      });
+  const bind = (room, token, name, ack) => {
+    // A socket belongs to at most one room.
+    if (socket.data.code && socket.data.code !== room.code) {
+      const prev = rooms.get(socket.data.code);
+      prev?.disconnect(socket.data.token);
+      socket.leave(socket.data.code);
     }
+    const { player, error } = room.join({ token, name, socketId: socket.id });
+    if (error) return reply(ack, { error });
+    socket.data.code = room.code;
+    socket.data.token = token;
+    socket.join(room.code);
+    reply(ack, { ok: true, code: room.code });
+    socket.emit("state", room.viewFor(token));
+    return player;
+  };
 
-    io.emit("updatePlayers", players);
+  socket.on("createRoom", ({ name, token } = {}, ack) => {
+    if (!isToken(token)) return reply(ack, { error: "Bad session, please refresh." });
+    if (!String(name || "").trim()) return reply(ack, { error: "Please enter a name." });
+    const room = rooms.create();
+    bind(room, token, name, ack);
   });
 
-  socket.on("submitGridAnswers", ({ userId, answers }) => {
-    let playerIndex = players.findIndex((p) => p.userId === userId);
+  socket.on("joinRoom", ({ code, name, token } = {}, ack) => {
+    if (!isToken(token)) return reply(ack, { error: "Bad session, please refresh." });
+    const room = rooms.get(code);
+    if (!room) return reply(ack, { error: "No game found with that code." });
+    bind(room, token, name, ack);
+  });
 
-    if (playerIndex === -1) {
-      console.log(`❌ Player not found: ${userId}`);
-      return;
+  /** Silent re-attach after a refresh or dropped connection. */
+  socket.on("resume", ({ code, token } = {}, ack) => {
+    const room = rooms.get(code);
+    if (!room || !isToken(token) || !room.players.has(token)) return reply(ack, { error: "expired" });
+    bind(room, token, undefined, ack);
+  });
+
+  socket.on("leaveRoom", (_, ack) => {
+    const c = ctx();
+    if (c) {
+      c.room.leave(c.token);
+      socket.leave(c.room.code);
     }
-    players[playerIndex].selectedAnswers = answers; // ✅ Store Grid Answers properly
-
-    io.emit("updatePlayers", players);
-    processGridAnswers(io, players, userId, answers);
+    socket.data.code = null;
+    reply(ack, { ok: true });
   });
 
-  socket.on("resetServer", () => {
-    // Reset all game variables
-    players = [];
-    currentQuestion = null;
-    questionCount = 0;
-    currentRound = 1;
-
-    io.emit("updatePlayers", players);
-    io.emit("resetGame");
-  });
-
-  socket.on("playerReady", async () => {
-    players = players.map((player) => {
-      if (player.socketId === socket.id) {
-        // ✅ Find by current socket ID
-        return { ...player, ready: true }; // ✅ Update ready status
-      }
-      return player;
+  const hostAction = (event, fn) =>
+    socket.on(event, (payload = {}, ack) => {
+      const c = ctx();
+      if (!c) return reply(ack, { error: "You're not in a game." });
+      reply(ack, fn(c, payload));
     });
 
-    io.emit("updatePlayers", players);
-
-    // ✅ If all players are ready, start the game
-    if (players.length > 1 && players.every((player) => player.ready)) {
-      sendNewQuestion();
+  hostAction("updateSettings", ({ room, token }, patch) => room.updateSettings(token, patch));
+  hostAction("addBot", ({ room, token }) => room.addBot(token));
+  hostAction("pause", ({ room, token }) => room.pause(token));
+  hostAction("resume", ({ room, token }) => room.resume(token));
+  hostAction("startGame", ({ room, token }) => room.start(token));
+  hostAction("playAgain", ({ room, token }) => room.playAgain(token));
+  hostAction("kick", ({ room, token }, { playerId }) => {
+    const res = room.kick(token, playerId);
+    if (res.kickedSocketId) {
+      const s = io.sockets.sockets.get(res.kickedSocketId);
+      if (s) {
+        s.data.code = null;
+        s.leave(room.code);
+        s.emit("kicked");
+      }
     }
+    return { ok: res.ok, error: res.error };
   });
-  socket.on("submitAnswer", ({ playerId, answer }) => {
-    let playerIndex = players.findIndex((player) => player.userId === playerId);
+  hostAction("answer", ({ room, token }, { choice }) => room.answer(token, choice));
+  hostAction("gridPick", ({ room, token }, { index }) => room.gridPick(token, index));
+  hostAction("gridBank", ({ room, token }) => room.gridBank(token));
+  hostAction("gridAnswer", ({ room, token }, { index }) => room.gridAnswer(token, index));
+  hostAction("jackpotDecision", ({ room, token }, { gamble }) => room.jackpotDecision(token, !!gamble));
 
-    if (playerIndex === -1) {
-      console.log(`❌ Player not found: ${playerId}`);
-      return;
-    }
-    players[playerIndex].answer = answer; // ✅ Store answer properly
-
-    io.emit("updatePlayers", players);
-
-    // ✅ Check if all players have submitted
-    const activePlayers = players.filter((p) => !p.skipped);
-    if (activePlayers.every((player) => player.answer !== null)) {
-      console.log(
-        "✅ All active players have submitted answers. Processing results..."
-      );
-      processAnswers();
-    }
+  socket.on("react", ({ emoji } = {}, ack) => {
+    const c = ctx();
+    reply(ack, { ok: true });
+    if (!c || !REACTIONS.includes(emoji)) return;
+    const now = Date.now();
+    if (now - lastReaction < 600) return;
+    lastReaction = now;
+    const p = c.room.players.get(c.token);
+    io.to(c.room.code).emit("reaction", { playerId: p.id, emoji, id: `${p.id}-${now}` });
   });
 
   socket.on("disconnect", () => {
-    console.log(`🔴 Player Disconnected - ID: ${socket.id}`);
-    players = players.filter((player) => player.socketId !== socket.id);
-    io.emit("updatePlayers", players);
+    const c = ctx();
+    if (c) {
+      const p = c.room.players.get(c.token);
+      // Only mark as gone if this socket is still the player's active one.
+      if (p && p.socketId === socket.id) c.room.disconnect(c.token);
+    }
   });
 });
 
-function startRound2() {
-  console.log("🏁 Round 1 complete! Moving to Round 2...");
-
-  // Reset question count and update round number
-  questionCount = 0;
-  currentRound = 2;
-
-  // Notify clients that the round is changing
-  io.emit("roundTransition", { nextRound: 2 });
-
-  // Wait a moment before starting the next round
-  setTimeout(() => {
-    startGridRound(io); // ✅ Call the function to send the Grid Round question
-  }, 100);
-}
-async function sendNewQuestion() {
-  // Check if we've reached the end of Round 1
-  if (currentRound === 1 && questionCount >= 2) {
-    // SWITCHED TO 3 FOR DEBUGGING, REMEMBER TO RETURN TO 15!!!!!!! 27/02/2025
-    startRound2();
-    return;
-  }
-
-  try {
-    currentQuestion = await getRandomQuestion();
-    if (currentQuestion) {
-      questionCount++; // Increment question count
-
-      io.emit("questionCount", { count: questionCount, round: currentRound });
-
-      // ✅ FIX: Unblock players who were blocked for one round
-      players = players.map((player) => {
-        if (player.skipped && player.skippedRounds >= 1) {
-          return { ...player, skipped: false, skippedRounds: 0, answer: null };
-        }
-        return {
-          ...player,
-          answer: null,
-          skippedRounds: player.skipped ? player.skippedRounds + 1 : 0,
-        };
-      });
-
-      io.emit("updatePlayers", players);
-      io.emit("newQuestion", currentQuestion);
-    }
-  } catch (error) {
-    console.error("❌ Error fetching new question:", error);
-  }
+// Serve the built React app in production (npm run build in ../frontend).
+const buildDir = path.join(__dirname, "../frontend/build");
+if (fs.existsSync(buildDir)) {
+  app.use(express.static(buildDir));
+  app.get("*", (req, res) => res.sendFile(path.join(buildDir, "index.html")));
 }
 
-function processAnswers() {
-  if (!currentQuestion) {
-    console.error("❌ No active question! Skipping processing.");
-    return;
-  }
-  const { impossible_answer, correct_answer } = currentQuestion;
-  const playersWhoPickedImpossible = players.filter(
-    (player) => player.answer === impossible_answer
-  );
-  const allPlayersPickedImpossible =
-    playersWhoPickedImpossible.length === players.length;
-  players = players.map((player) => {
-    if (player.answer === impossible_answer) {
-      return {
-        ...player,
-        points: player.points - 10,
-        skipped: !allPlayersPickedImpossible,
-        skippedRounds: player.skipped ? player.skippedRounds : 0,
-      };
-    } else if (player.answer === correct_answer) {
-      return { ...player, points: player.points + 10, skippedRounds: 0 };
-    }
-    return player;
-  });
-  io.emit("updatePlayers", players);
-  io.emit("roundResults", players);
-  let countdown = QUESTION_DELAY / 1000;
-  const countdownInterval = setInterval(() => {
-    io.emit("countdown", { timeLeft: countdown });
-    countdown -= 1;
-    if (countdown <= 0) clearInterval(countdownInterval);
-  }, 1000);
-  setTimeout(() => {
-    sendNewQuestion();
-  }, QUESTION_DELAY + 1000);
+async function main() {
+  if (pool) await bank.loadFromDatabase(pool);
+  const s = bank.stats();
+  console.log(`📚 Question bank: ${s.qualifiers} questions, ${s.grids} grids (${s.source})`);
+  server.listen(PORT, () => console.log(`🚀 Impossible Online server running on port ${PORT}`));
 }
 
-// ✅ Serve React frontend
-app.use(express.static(path.join(__dirname, "../frontend/build")));
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "../frontend/build", "index.html"));
-});
+if (require.main === module) main();
 
-server.listen(PORT, () => console.log(`🚀 Server is running on PORT: ${PORT}`));
+module.exports = { app, server, io, rooms, bank };

@@ -1,0 +1,223 @@
+[
+  {
+    "lead": "Which term used in the game of chess…",
+    "ask": "…refers to one piece attacking two or more opposing pieces at the same time?",
+    "correct": "Fork",
+    "possible": ["En passant", "Stalemate", "En prise"],
+    "impossible": {
+      "Huff": "A draughts term, not chess",
+      "Trump": "A card-game term, not chess",
+      "Box out": "A basketball term, not chess",
+      "Bear off": "A backgammon term, not chess",
+      "En garde": "A fencing term, not chess"
+    }
+  },
+  {
+    "lead": "Which planet in our Solar System…",
+    "ask": "…is the hottest, even though it isn't the closest to the Sun?",
+    "correct": "Venus",
+    "possible": ["Mercury", "Uranus", "Neptune"],
+    "impossible": {
+      "Pluto": "A dwarf planet since 2006, not a planet",
+      "Ceres": "A dwarf planet in the asteroid belt",
+      "Ganymede": "A moon of Jupiter",
+      "Titan": "A moon of Saturn",
+      "Sirius": "A star, not a planet"
+    }
+  },
+  {
+    "lead": "Which country that shares a land border with mainland France…",
+    "ask": "…has Catalan as its only official language?",
+    "correct": "Andorra",
+    "possible": ["Monaco", "Luxembourg", "Switzerland"],
+    "impossible": {
+      "The Rhine": "A river that forms part of the border, not a country",
+      "The Pyrenees": "A mountain range on the border, not a country",
+      "Lake Geneva": "A lake on the border, not a country",
+      "Alsace": "A region of France",
+      "Corsica": "A French island"
+    }
+  },
+  {
+    "lead": "Which mammal…",
+    "ask": "…lays eggs?",
+    "correct": "Platypus",
+    "possible": ["Pangolin", "Bat", "Dolphin"],
+    "impossible": {
+      "Whale shark": "A fish, not a mammal",
+      "Pterodactyl": "A flying reptile, not a mammal",
+      "Penguin": "A bird, not a mammal",
+      "Seahorse": "A fish, not a mammal",
+      "Komodo dragon": "A reptile, not a mammal"
+    }
+  },
+  {
+    "lead": "Which bone in the human body…",
+    "ask": "…is the smallest?",
+    "correct": "Stapes",
+    "possible": ["Hyoid", "Patella", "Femur"],
+    "impossible": {
+      "Achilles tendon": "A tendon, not a bone",
+      "Cartilage": "Flexible tissue, not a bone",
+      "Aorta": "A blood vessel, not a bone",
+      "Bicep": "A muscle, not a bone",
+      "Cornea": "Part of the eye, not a bone"
+    }
+  },
+  {
+    "lead": "Which play by William Shakespeare…",
+    "ask": "…features the shipwrecked magician Prospero?",
+    "correct": "The Tempest",
+    "possible": ["Macbeth", "Twelfth Night", "Hamlet"],
+    "impossible": {
+      "Sonnet 18": "One of Shakespeare's poems, not a play",
+      "The Globe": "The theatre his company performed in",
+      "Stratford-upon-Avon": "The town he was born in",
+      "Ophelia": "A character in Hamlet, not a play",
+      "Iambic pentameter": "The rhythm he wrote in, not a play"
+    }
+  },
+  {
+    "lead": "Which national capital city…",
+    "ask": "…is the southernmost capital of any country in the world?",
+    "correct": "Wellington",
+    "possible": ["Canberra", "Ottawa", "Brasília"],
+    "impossible": {
+      "New South Wales": "An Australian state, not a city",
+      "Ontario": "A Canadian province, not a city",
+      "Tasmania": "An Australian island state, not a city",
+      "Patagonia": "A region of South America, not a city",
+      "The Amazon": "A river and rainforest, not a city"
+    }
+  },
+  {
+    "lead": "Which person who was a member of The Beatles…",
+    "ask": "…was replaced on drums by Ringo Starr in 1962?",
+    "correct": "Pete Best",
+    "possible": ["Stuart Sutcliffe", "George Harrison", "Ringo Starr"],
+    "impossible": {
+      "Abbey Road": "An album and a studio, not a person",
+      "Penny Lane": "A song and a street, not a person",
+      "Sgt. Pepper": "A made-up bandleader from an album title, not a real member",
+      "Brian Epstein": "Their manager, never a member of the band",
+      "The Cavern Club": "The venue where they played, not a person"
+    }
+  },
+  {
+    "lead": "Which city that has hosted the Summer Olympics…",
+    "ask": "…hosted the 1904 Games, the first ever held in North America?",
+    "correct": "St. Louis",
+    "possible": ["Melbourne", "Helsinki", "Antwerp"],
+    "impossible": {
+      "Wembley Stadium": "A stadium, not a city",
+      "Mount Olympus": "A mountain in Greek myth, not a city",
+      "Belgium": "A country, not a city",
+      "The Bird's Nest": "Beijing's Olympic stadium, not a city",
+      "Team GB": "A team, not a city"
+    }
+  },
+  {
+    "lead": "Which creature from the Harry Potter books…",
+    "ask": "…is a Hippogriff?",
+    "correct": "Buckbeak",
+    "possible": ["Hedwig", "Crookshanks", "Fawkes"],
+    "impossible": {
+      "Hogwarts": "A school, not a creature",
+      "Quidditch": "A sport, not a creature",
+      "Gringotts": "A bank, not a creature",
+      "Nimbus 2000": "A broomstick, not a creature",
+      "Platform 9¾": "A railway platform, not a creature"
+    }
+  },
+  {
+    "lead": "Which chemical element…",
+    "ask": "…is the only metal that's liquid at room temperature?",
+    "correct": "Mercury",
+    "possible": ["Krypton", "Tin", "Helium"],
+    "impossible": {
+      "Steel": "An alloy of iron and carbon, not an element",
+      "Bronze": "An alloy of copper and tin, not an element",
+      "Brass": "An alloy of copper and zinc, not an element",
+      "Water": "A compound of hydrogen and oxygen, not an element",
+      "Salt": "A compound of sodium and chlorine, not an element"
+    }
+  },
+  {
+    "lead": "Which programming language…",
+    "ask": "…was created by Apple for building iPhone apps?",
+    "correct": "Swift",
+    "possible": ["Python", "Ruby", "Java"],
+    "impossible": {
+      "Photoshop": "Image-editing software, not a language",
+      "Firefox": "A web browser, not a language",
+      "Linux": "An operating system, not a language",
+      "Bluetooth": "A wireless technology, not a language",
+      "Excel": "Spreadsheet software, not a language"
+    }
+  },
+  {
+    "lead": "Which cheese…",
+    "ask": "…comes from Cyprus and is famous for not melting when grilled?",
+    "correct": "Halloumi",
+    "possible": ["Paneer", "Feta", "Mozzarella"],
+    "impossible": {
+      "Tofu": "Made from soya beans, not milk, so it isn't cheese",
+      "Rennet": "An enzyme used to make cheese, not a cheese",
+      "Whey": "The liquid left over from cheese-making",
+      "Butter": "A dairy product, but not a cheese",
+      "Yoghurt": "A dairy product, but not a cheese"
+    }
+  },
+  {
+    "lead": "Which woodwind instrument…",
+    "ask": "…has a body made of brass, yet is still classed as woodwind?",
+    "correct": "Saxophone",
+    "possible": ["Flute", "Oboe", "Bassoon"],
+    "impossible": {
+      "Reed": "A part of some woodwind instruments, not an instrument",
+      "Mouthpiece": "A part of an instrument, not an instrument",
+      "Metronome": "A device that keeps time, not an instrument",
+      "Tuning fork": "A tool for tuning, not an instrument",
+      "Conductor's baton": "A stick for conducting, not an instrument"
+    }
+  },
+  {
+    "lead": "Which place with official city status in the UK…",
+    "ask": "…is the smallest city in the UK by population?",
+    "correct": "St Davids",
+    "possible": ["Wells", "Ripon", "Preston"],
+    "impossible": {
+      "Yorkshire": "A county, not a city",
+      "Cornwall": "A county, not a city",
+      "Snowdonia": "A national park, not a city",
+      "The Isle of Wight": "An island county, not a city",
+      "The Lake District": "A national park, not a city"
+    }
+  },
+  {
+    "lead": "Which Disney animated film…",
+    "ask": "…is set in Colombia?",
+    "correct": "Encanto",
+    "possible": ["Moana", "Bambi", "Frozen"],
+    "impossible": {
+      "Mickey Mouse": "A character, not a film",
+      "Elsa": "A character from Frozen, not a film",
+      "Disneyland": "A theme park, not a film",
+      "Let It Go": "A song from Frozen, not a film",
+      "Walt Disney": "The founder, not a film"
+    }
+  },
+  {
+    "lead": "Which country that is part of the United Kingdom…",
+    "ask": "…has a red dragon on its flag?",
+    "correct": "Wales",
+    "possible": ["England", "Scotland", "Northern Ireland"],
+    "impossible": {
+      "Great Britain": "An island, not one of the UK's countries",
+      "The Isle of Man": "A Crown Dependency, not part of the UK",
+      "The Channel Islands": "Crown Dependencies, not part of the UK",
+      "Cornwall": "A county in England",
+      "Ulster": "A historic province, not one of the UK's countries"
+    }
+  }
+]

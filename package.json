@@ -1,0 +1,17 @@
+{
+  "name": "impossible-online",
+  "private": true,
+  "description": "Multiplayer quiz game inspired by the BBC show Impossible",
+  "scripts": {
+    "install:all": "npm install --prefix impossible-online-backend && npm install --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "render-build": "npm ci --prefix impossible-online-backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build",
+    "start": "npm start --prefix impossible-online-backend",
+    "dev:server": "npm run dev --prefix impossible-online-backend",
+    "dev:client": "npm start --prefix frontend",
+    "test": "npm test --prefix impossible-online-backend"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,154 @@
+import React, { useState } from "react";
+import { Avatar, Icon, PaceSelector, Tag } from "./common";
+
+function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-3">
+      <span className="font-medium text-white/80">{label}</span>
+      <div className="flex items-center gap-2">
+        {!disabled && (
+          <button className="btn-secondary h-9 w-9 p-0" disabled={value <= min} onClick={() => onChange(value - step)} aria-label={`Less ${label}`}>
+            −
+          </button>
+        )}
+        <span className="w-16 text-center font-display text-lg tabular-nums text-neon-cyan">
+          {value}
+          {suffix}
+        </span>
+        {!disabled && (
+          <button className="btn-secondary h-9 w-9 p-0" disabled={value >= max} onClick={() => onChange(value + step)} aria-label={`More ${label}`}>
+            +
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function Lobby({ state, game, me }) {
+  const isHost = me?.id === state.hostId;
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState(null);
+  const contestants = state.players.filter((p) => p.status !== "spectator");
+  const link = `${window.location.origin}${window.location.pathname}?code=${state.code}`;
+  const lim = state.settingLimits;
+
+  const act = async (event, payload) => {
+    setError(null);
+    const res = await game.send(event, payload);
+    if (res.error) setError(res.error);
+  };
+
+  const copy = async () => {
+    try {
+      if (navigator.share && /Mobi/i.test(navigator.userAgent)) {
+        await navigator.share({ title: "Impossible Online", text: `Join my game! Code ${state.code}`, url: link });
+      } else {
+        await navigator.clipboard.writeText(link);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch {
+      /* cancelled */
+    }
+  };
+
+  const set = (key) => (value) => act("updateSettings", { [key]: value });
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-5">
+      <div className="panel p-6 lg:col-span-3 animate-fadeIn">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="label">Room code</div>
+            <div className="font-display text-6xl tracking-[0.2em] text-neon-gold title-glow">{state.code}</div>
+          </div>
+          <button className="btn-secondary" onClick={copy}>
+            <Icon name="link" className="h-4 w-4" />
+            {copied ? "Link copied" : "Invite friends"}
+          </button>
+        </div>
+
+        <div className="mt-6 flex items-center justify-between">
+          <h2 className="font-display text-xl text-white">
+            Contestants <span className="text-white/40">({contestants.length}/12)</span>
+          </h2>
+          {isHost && (
+            <button className="btn-secondary px-3 py-2 text-sm" onClick={() => act("addBot")} disabled={state.players.length >= 12}>
+              <Icon name="plus" className="h-4 w-4" /> Add a bot
+            </button>
+          )}
+        </div>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {state.players.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-white/5 px-3 py-2 animate-pop">
+              <Avatar player={p} />
+              <span className="flex-1 truncate font-bold">
+                {p.name}
+                {p.id === me?.id && <span className="ml-2 text-xs font-medium text-neon-cyan">(you)</span>}
+              </span>
+              {p.id === state.hostId && <Tag tone="gold">Host</Tag>}
+              {p.isBot && <Tag>Bot</Tag>}
+              {!p.connected && <span className="text-xs text-white/40">reconnecting…</span>}
+              {isHost && p.id !== me?.id && (
+                <button className="text-white/40 hover:text-neon-red" onClick={() => act("kick", { playerId: p.id })} aria-label={`Remove ${p.name}`}>
+                  <Icon name="close" className="h-4 w-4" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {contestants.length < 2 && (
+          <p className="mt-4 text-center text-white/60">
+            Waiting for more players… {isHost && "Share the code, or add a bot to play solo."}
+          </p>
+        )}
+      </div>
+
+      <div className="panel flex flex-col p-6 lg:col-span-2 animate-fadeIn">
+        <h2 className="mb-3 font-display text-xl">Game settings</h2>
+        <div className="space-y-2">
+          <Stepper
+            label="Qualifier questions"
+            value={state.settings.qualifierQuestions}
+            min={lim.qualifierQuestions[0]}
+            max={lim.qualifierQuestions[1]}
+            onChange={set("qualifierQuestions")}
+            disabled={!isHost}
+          />
+          <Stepper
+            label="Seconds per answer"
+            value={state.settings.answerTime}
+            min={lim.answerTime[0]}
+            max={lim.answerTime[1]}
+            step={5}
+            suffix="s"
+            onChange={set("answerTime")}
+            disabled={!isHost}
+          />
+          <Stepper
+            label="Grids"
+            value={state.settings.gridRounds}
+            min={lim.gridRounds[0]}
+            max={lim.gridRounds[1]}
+            onChange={set("gridRounds")}
+            disabled={!isHost}
+          />
+          <PaceSelector state={state} game={game} disabled={!isHost} />
+        </div>
+        <div className="mt-auto pt-6">
+          {error && <p className="mb-3 text-center text-neon-red">{error}</p>}
+          {isHost ? (
+            <button className="btn-primary w-full py-4 text-2xl animate-glow" disabled={contestants.length < 2} onClick={() => act("startGame")}>
+              Start the show
+            </button>
+          ) : (
+            <p className="rounded-2xl bg-white/5 p-4 text-center text-white/70">
+              Waiting for <b>{state.players.find((p) => p.id === state.hostId)?.name || "the host"}</b> to start the show…
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
