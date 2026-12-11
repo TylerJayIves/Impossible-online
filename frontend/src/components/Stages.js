@@ -166,6 +166,13 @@ export function GameOver({ state, game, me }) {
               : "Gambled the pot and lost it all!"
             : `Walked away with ${money(state.prize)}`}
         </p>
+        {byId(state.bestPredictor) && (
+          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-neon-cyan/10 px-4 py-2 text-neon-cyan">
+            <span className="label text-neon-cyan">Best predictor</span>
+            <b>{byId(state.bestPredictor).name}</b>
+            <span className="tabular-nums">{byId(state.bestPredictor).predictPoints} audience points</span>
+          </p>
+        )}
       </div>
 
       <ol className="mx-auto mt-8 max-w-xl space-y-2">
@@ -229,6 +236,9 @@ export function Scoreboard({ state, me }) {
             {p.id === state.hostId && <Tag tone="gold">Host</Tag>}
             {p.frozen && <Tag tone="cyan" title="Frozen for this question">Frozen</Tag>}
             {p.freezeNext && !p.frozen && <Tag tone="cyan" title="Frozen for the next question">Frozen next</Tag>}
+            {p.status === "playing" && state.backing?.[p.id] > 0 && (
+              <Tag title="Audience members backing this player to win">{state.backing[p.id]} backing</Tag>
+            )}
             {showAnswered && p.status === "playing" && (
               <span
                 title={p.answered ? "Answered" : "Still thinking"}

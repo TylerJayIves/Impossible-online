@@ -118,6 +118,10 @@ io.on("connection", (socket) => {
   hostAction("gridPick", ({ room, token }, { index }) => room.gridPick(token, index));
   hostAction("gridBank", ({ room, token }) => room.gridBank(token));
   hostAction("gridAnswer", ({ room, token }, { index }) => room.gridAnswer(token, index));
+  hostAction("predictChampion", ({ room, token }, { playerId }) => room.predictChampion(token, playerId));
+  hostAction("audienceAnswer", ({ room, token }, { choice }) => room.audienceAnswer(token, choice));
+  hostAction("predictGrid", ({ room, token }, { playerId }) => room.predictGrid(token, playerId));
+  hostAction("predictJackpot", ({ room, token }, { gamble }) => room.predictJackpot(token, !!gamble));
   hostAction("jackpotDecision", ({ room, token }, { gamble }) => room.jackpotDecision(token, !!gamble));
 
   socket.on("react", ({ emoji } = {}, ack) => {

@@ -13,6 +13,8 @@ A real-time multiplayer quiz game inspired by the BBC One show *Impossible*. Eve
 
 **Host controls:** the host can **freeze the clock** for everyone at any point (⏸ button or the P key). Players can still answer while it is frozen, so nobody gets timed out; once everyone has answered, the game carries on by itself and pick a **pace**: Normal, Relaxed (×1.5), Slow (×2) or Very slow (×3). Pace stretches every screen and answer clock, which suits big groups or slower reactors, and can be changed from the lobby or the pause screen mid-game.
 
+**Audience predictions:** players who are knocked out, and anyone watching, keep playing for audience points on their own leaderboard. They can back a champion (+300, locks when The Final starts), play along with every question (+50, or −50 for an impossible answer), call who finds the most impossible answers in each grid (+100) and call whether the champion takes the money or gambles (+100). The top scorer is named Best predictor.
+
 There are also room codes and invite links, bots for solo play or filling a room, host settings, spectators, emoji reactions, sound effects, reconnecting after a refresh, and keyboard shortcuts (1/2/3 or A/B/C).
 
 ## Running it locally

@@ -67,7 +67,7 @@ export default function GridStage({ state, game, me }) {
 
   let banner = null;
   if (isPlay) {
-    if (!mine) banner = me?.status === "spectator" ? "Watching from the audience" : "You're out, but watch the grid!";
+    if (!mine) banner = "You're in the audience: make your grid call above, then watch the contestants hunt.";
     else if (mine.status === "bust") banner = "Bust! That one was possible. You've lost this grid's haul, but you can still win the bonus in part two.";
     else if (mine.status === "banked") banner = `Banked ${money(mine.found * 100)}. Get ready for the rest of the question…`;
     else if (mine.status === "perfect") banner = "Perfect grid! +250 bonus. Get ready for the rest of the question…";

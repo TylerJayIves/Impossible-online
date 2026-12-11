@@ -68,6 +68,16 @@ const PERFECT_GRID_BONUS = 250;
 const GRID_ANSWER_POINTS = 200;
 const GRID_ANSWER_PRIZE = 200;
 
+// Audience predictions (players who are knocked out, plus spectators).
+// These points have their own leaderboard and never affect the real game.
+const AUDIENCE = {
+  champion: 300, // backed the eventual champion (picks lock when The Final starts)
+  playAlong: 50, // answered a question correctly while watching
+  playAlongImpossible: -50,
+  gridCall: 100, // called who finds the most impossible tiles in a grid
+  jackpotCall: 100, // called whether the champion takes the money or gambles
+};
+
 const AVATARS = ["🦊", "🐼", "🐸", "🦁", "🐙", "🦄", "🐯", "🐨", "🐵", "🦉", "🐲", "🐧"];
 const BOT_NAMES = ["Robo Rick", "Quizbot", "Ada", "Chip", "Sparky", "Turing", "Nova", "Pixel", "Echo", "Byte"];
 
@@ -134,6 +144,7 @@ class Room {
     this.gridIndex = 0;
     this.finalIndex = 0;
     this.feed = [];
+    this.championPicksLocked = false;
     this.earlyScheduled = false;
     this.paused = false;
     this.pausedRemaining = null;
@@ -154,6 +165,17 @@ class Room {
       finalPoints: 0,
       grid: null,
       stats: { correct: 0, wrong: 0, impossible: 0, gridFound: 0, busts: 0, fastestMs: null },
+      predict: {
+        points: 0,
+        hits: 0,
+        champion: null, // player id
+        championResult: null, // "won" | "lost"
+        answer: null, // { choice, result, delta } for the current question
+        gridCall: null, // player id for the current grid
+        gridResult: null,
+        jackpotCall: null, // "take" | "gamble"
+        jackpotResult: null,
+      },
     };
   }
 
@@ -531,7 +553,10 @@ class Room {
     };
     this.questionStartedAt = Date.now();
     this.reveal = null;
-    for (const p of this.list) p.answer = null;
+    for (const p of this.list) {
+      p.answer = null;
+      p.predict.answer = null;
+    }
   }
 
   eligibleToAnswer(p) {
@@ -594,6 +619,99 @@ class Room {
         this.answer(bot.token, choice);
       }, delay);
     }
+    // Knocked-out bots play along from the audience.
+    for (const bot of this.list.filter((p) => p.isBot && this.isAudience(p))) {
+      this.botTimeout(() => {
+        if (!this.question || bot.predict.answer) return;
+        const opts = this.question.options;
+        const choice = Math.random() < bot.skill ? this.question.correct : opts[Math.floor(Math.random() * opts.length)];
+        this.audienceAnswer(bot.token, choice);
+      }, rand(this.timings.botMinDelay, Math.max(this.timings.botMinDelay + 1, windowMs * 0.75)));
+    }
+  }
+
+  // ───────────────────────────── Audience predictions ─────────────────────────────
+
+  isAudience(p) {
+    return !!p && (p.status === "out" || p.status === "spectator") && this.phase !== "lobby" && this.phase !== "game_over";
+  }
+
+  awardPrediction(p, points) {
+    p.predict.points += points;
+    if (points > 0) p.predict.hits++;
+  }
+
+  canPickChampion(p) {
+    return this.isAudience(p) && !this.championPicksLocked && this.playing().length > 1;
+  }
+
+  /** Back a contestant to win the whole game. Can be changed until The Final starts. */
+  predictChampion(token, playerId) {
+    const p = this.players.get(token);
+    if (!this.canPickChampion(p)) return { error: "Champion picks are closed." };
+    const target = this.byId(playerId);
+    if (!target || target.status !== "playing") return { error: "Pick someone who's still in the game." };
+    p.predict.champion = target.id;
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Answer the current question from the audience, for audience points only. */
+  audienceAnswer(token, choice) {
+    const p = this.players.get(token);
+    // Open right up to the reveal, even after the contestants have all answered.
+    if (!QUESTION_PHASES.includes(this.phase)) return { error: "Too late!" };
+    if (!this.isAudience(p)) return { error: "Only the audience can play along." };
+    if (p.predict.answer) return { error: "You've already locked in." };
+    if (!this.question.options.includes(choice)) return { error: "Invalid answer." };
+    p.predict.answer = { choice, result: null, delta: 0 };
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Call who will find the most impossible tiles in the current grid. */
+  predictGrid(token, playerId) {
+    const p = this.players.get(token);
+    if (this.phase !== "grid_play" || this.earlyScheduled || !this.isAudience(p)) return { error: "Grid calls are closed." };
+    const target = this.byId(playerId);
+    if (!target || target.status !== "playing" || !target.grid) return { error: "Pick someone who's playing this grid." };
+    p.predict.gridCall = target.id;
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Call whether the champion takes the money or gambles. */
+  predictJackpot(token, gamble) {
+    const p = this.players.get(token);
+    if (this.phase !== "jackpot_decision" || !this.isAudience(p)) return { error: "Jackpot calls are closed." };
+    if (p.predict.jackpotCall) return { error: "You've already made your call." };
+    p.predict.jackpotCall = gamble ? "gamble" : "take";
+    this.changed();
+    return { ok: true };
+  }
+
+  /** Scores everyone who played along with the current question. */
+  scoreAudienceAnswers() {
+    const results = {};
+    for (const p of this.list) {
+      if (!p.predict.answer) continue;
+      const result = this.classify(p.predict.answer.choice);
+      const delta = result === "correct" ? AUDIENCE.playAlong : result === "impossible" ? AUDIENCE.playAlongImpossible : 0;
+      this.awardPrediction(p, delta);
+      Object.assign(p.predict.answer, { result, delta });
+      results[p.id] = { choice: p.predict.answer.choice, result, delta };
+    }
+    return results;
+  }
+
+  /** Bots in the audience back whoever looks strongest (usually). */
+  botsPickChampion() {
+    const contenders = this.rank(this.playing());
+    if (contenders.length < 2) return;
+    for (const bot of this.list.filter((p) => p.isBot && this.isAudience(p) && !p.predict.champion)) {
+      const pick = Math.random() < 0.6 ? contenders[0] : contenders[Math.floor(Math.random() * contenders.length)];
+      bot.predict.champion = pick.id;
+    }
   }
 
   // ───────────────────────────── Round 1: Qualifier ─────────────────────────────
@@ -651,6 +769,7 @@ class Room {
       impossible: this.question.impossible,
       why: this.question.why,
       results,
+      audience: this.scoreAudienceAnswers(),
       spared: allImpossible,
     };
     this.setPhase("r1_reveal", this.paced("reveal"), this.nextQualifier);
@@ -678,7 +797,11 @@ class Room {
       eliminated: eliminated.map((p) => p.id),
       next: "The Grid",
     };
-    if (eliminated.length) this.addFeed(`${eliminated.map((p) => p.name).join(", ")} didn't make it to The Grid`, "bad");
+    if (eliminated.length) {
+      this.addFeed(`${eliminated.map((p) => p.name).join(", ")} didn't make it to The Grid`, "bad");
+      this.addFeed("Knocked out? You're in the audience now: pick a champion and play along!", "info");
+    }
+    this.botsPickChampion();
     this.setPhase("r1_summary", this.paced("summary"), this.startGrid);
   }
 
@@ -703,8 +826,16 @@ class Room {
     };
     this.reveal = null;
     for (const p of this.playing()) p.grid = { picks: [], status: "playing", found: 0, answer: null };
+    for (const p of this.list) {
+      p.predict.gridCall = null;
+      p.predict.gridResult = null;
+    }
     this.setPhase("grid_play", this.paced("gridPlay"), this.askGrid);
     this.scheduleBotGrid();
+    const inGrid = this.playing();
+    for (const bot of this.list.filter((p) => p.isBot && this.isAudience(p))) {
+      bot.predict.gridCall = inGrid[Math.floor(Math.random() * inGrid.length)]?.id || null;
+    }
   }
 
   gridPick(token, index) {
@@ -837,7 +968,17 @@ class Room {
     this.pot += potGain;
     if (potGain) this.addFeed(`£${potGain.toLocaleString("en-GB")} added to the prize pot!`, "good");
     const correctTile = this.grid.tiles.find((t) => t.correct);
-    this.reveal = { grid: results, potGain, correct: correctTile ? correctTile.text : null };
+    // Audience: who found the most impossible tiles (ties all count)?
+    const inGrid = this.playing().filter((p) => p.grid);
+    const most = Math.max(0, ...inGrid.map((p) => p.grid.found));
+    const topFinders = most > 0 ? inGrid.filter((p) => p.grid.found === most).map((p) => p.id) : [];
+    for (const p of this.list) {
+      if (!p.predict.gridCall) continue;
+      const hit = topFinders.includes(p.predict.gridCall);
+      p.predict.gridResult = hit ? "won" : "lost";
+      if (hit) this.awardPrediction(p, AUDIENCE.gridCall);
+    }
+    this.reveal = { grid: results, potGain, correct: correctTile ? correctTile.text : null, topFinders };
     this.setPhase("grid_reveal", this.paced("gridReveal"), this.nextGrid);
   }
 
@@ -858,6 +999,7 @@ class Room {
       next: "The Final",
     };
     if (eliminated.length) this.addFeed(`${eliminated.map((p) => p.name).join(", ")} fell at The Grid`, "bad");
+    this.botsPickChampion();
     this.setPhase("grid_summary", this.paced("summary"), this.startFinal);
   }
 
@@ -871,6 +1013,10 @@ class Room {
   }
 
   nextFinalQuestion() {
+    if (!this.championPicksLocked) {
+      this.championPicksLocked = true;
+      if (this.list.some((p) => p.predict.champion)) this.addFeed("Audience champion picks are locked in!", "info");
+    }
     this.finalIndex++;
     this.presentQuestion(this.bank.drawQualifier(this.usedQuestions));
     this.setPhase("final_question", this.paced("finalAnswer"), this.revealFinal);
@@ -929,6 +1075,7 @@ class Room {
       impossible: this.question.impossible,
       why: this.question.why,
       results,
+      audience: this.scoreAudienceAnswers(),
       spared: allImpossible,
       eliminated: eliminated.map((p) => p.id),
       champion: champion ? champion.id : null,
@@ -951,11 +1098,26 @@ class Room {
     this.question = null;
     this.reveal = null;
     this.addFeed(`${champion.name} is the champion!`, "good");
+    const backers = this.list.filter((p) => p.predict.champion);
+    for (const p of backers) {
+      const hit = p.predict.champion === champion.id;
+      p.predict.championResult = hit ? "won" : "lost";
+      if (hit) this.awardPrediction(p, AUDIENCE.champion);
+    }
+    const right = backers.filter((p) => p.predict.championResult === "won").length;
+    if (backers.length) this.addFeed(`${right} of ${backers.length} in the audience backed ${champion.name}`, "info");
+    for (const p of this.list) {
+      p.predict.jackpotCall = null;
+      p.predict.jackpotResult = null;
+    }
     this.setPhase("jackpot_decision", this.paced("jackpotDecision"), () => this.jackpotDecision(champion.token, false, true));
     this.scheduleBotJackpotDecision();
   }
 
   scheduleBotJackpotDecision() {
+    for (const bot of this.list.filter((p) => p.isBot && this.isAudience(p))) {
+      bot.predict.jackpotCall = Math.random() < 0.5 ? "gamble" : "take";
+    }
     const champion = this.byId(this.champion);
     if (!champion || !champion.isBot) return;
     this.botTimeout(() => {
@@ -970,6 +1132,12 @@ class Room {
     const p = this.players.get(token);
     if (this.phase !== "jackpot_decision" || !p || p.id !== this.champion) return { error: "Not your decision!" };
     this.jackpotChoice = gamble ? "gamble" : "take";
+    const callers = this.list.filter((x) => x.predict.jackpotCall);
+    for (const x of callers) {
+      const hit = x.predict.jackpotCall === this.jackpotChoice;
+      x.predict.jackpotResult = hit ? "won" : "lost";
+      if (hit) this.awardPrediction(x, AUDIENCE.jackpotCall);
+    }
     if (!gamble) {
       this.prize = this.pot;
       this.addFeed(
@@ -995,6 +1163,7 @@ class Room {
       impossible: this.question.impossible,
       why: this.question.why,
       results: champ ? { [champ.id]: { choice: champ.answer?.choice || null, result, delta: 0 } } : {},
+      audience: this.scoreAudienceAnswers(),
       jackpotWon: result === "correct",
     };
     this.addFeed(
@@ -1040,7 +1209,15 @@ class Room {
       finalPoints: p.finalPoints,
       grid: p.grid ? { status: p.grid.status, found: p.grid.found, picks: p.grid.picks.length } : null,
       stats: p.stats,
+      audience: this.isAudience(p),
+      predictPoints: p.predict.points,
+      predictHits: p.predict.hits,
     };
+  }
+
+  bestPredictor() {
+    const best = [...this.list].sort((a, b) => b.predict.points - a.predict.points)[0];
+    return best && best.predict.points > 0 ? best.id : null;
   }
 
   viewFor(token) {
@@ -1104,9 +1281,34 @@ class Room {
       prize: this.prize,
       jackpotChoice: this.jackpotChoice,
       standings: this.phase === "game_over" ? this.standings() : null,
+      bestPredictor: this.phase === "game_over" ? this.bestPredictor() : null,
+      // How many audience members back each contestant (public, adds a bit of pressure).
+      backing: this.list.reduce((acc, p) => {
+        if (p.predict.champion && p.status !== "playing") acc[p.predict.champion] = (acc[p.predict.champion] || 0) + 1;
+        return acc;
+      }, {}),
+      championPicksLocked: !!this.championPicksLocked,
+      audience: me
+        ? {
+            isAudience: this.isAudience(me),
+            points: me.predict.points,
+            champion: me.predict.champion,
+            championResult: me.predict.championResult,
+            canPickChampion: this.canPickChampion(me),
+            answer: me.predict.answer,
+            canPlayAlong:
+              QUESTION_PHASES.includes(this.phase) && this.isAudience(me) && !me.predict.answer,
+            gridCall: me.predict.gridCall,
+            gridResult: me.predict.gridResult,
+            canGridCall: this.phase === "grid_play" && !this.earlyScheduled && this.isAudience(me),
+            jackpotCall: me.predict.jackpotCall,
+            jackpotResult: me.predict.jackpotResult,
+            canJackpotCall: this.phase === "jackpot_decision" && this.isAudience(me) && !me.predict.jackpotCall,
+          }
+        : null,
       feed: this.feed,
     };
   }
 }
 
-module.exports = { Room, DEFAULT_SETTINGS, BASE_TIMINGS, FINAL_TARGET, PACES, cleanName };
+module.exports = { Room, DEFAULT_SETTINGS, BASE_TIMINGS, FINAL_TARGET, PACES, AUDIENCE, cleanName };
