@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Avatar, Tag, Timer, money } from "./common";
+import { Avatar, Lives, Tag, Timer, money } from "./common";
 
 const INTROS = {
   r1_intro: {
@@ -9,7 +9,7 @@ const INTROS = {
     lines: [
       "Right answer: 100 points, plus a speed bonus",
       "Impossible answer: −100 and FROZEN for the next question",
-      "The lowest scorers go home",
+      "Nobody goes home: your score decides your lives in The Final",
     ],
   },
   grid_intro: {
@@ -26,11 +26,16 @@ const INTROS = {
     round: "Round 3",
     title: "The Final",
     color: "text-neon-pink",
-    lines: ["Head to head: first to 3 correct answers", "Pick the impossible answer and you're OUT", "The winner plays for the jackpot"],
+    lines: [
+      "Everyone plays, with 3, 2 or 1 lives earned from your score",
+      "Wrong answer or too slow: lose a life",
+      "Impossible answer: you're OUT, however many lives you have",
+      "Last one standing plays for the jackpot",
+    ],
   },
 };
 
-export function RoundIntro({ state, game }) {
+export function RoundIntro({ state, game, me }) {
   const intro = INTROS[state.phase];
   if (!intro) return null;
   return (
@@ -46,59 +51,61 @@ export function RoundIntro({ state, game }) {
         ))}
       </ul>
       {state.phase === "final_intro" && (
-        <p className="mt-6 text-lg">
-          Prize pot so far: <b className="font-display text-neon-gold">{money(state.pot)}</b>
-        </p>
+        <div className="mt-6 space-y-2 text-lg">
+          {me?.status === "playing" && me.lives > 0 && (
+            <p className="flex items-center justify-center gap-3">
+              You start with <b className="font-display text-neon-pink">{me.lives}</b> {me.lives === 1 ? "life" : "lives"}
+              <Lives count={me.lives} />
+            </p>
+          )}
+          <p>
+            Prize pot so far: <b className="font-display text-neon-gold">{money(state.pot)}</b>
+          </p>
+        </div>
       )}
       <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} />
     </div>
   );
 }
 
-export function Summary({ state, game }) {
+export function Summary({ state, game, me }) {
   const { summary, players } = state;
   if (!summary) return null;
   const byId = (id) => players.find((p) => p.id === id);
+  const intoFinal = summary.next === "The Final";
   return (
     <div className="panel p-6 sm:p-8 animate-fadeIn">
       <h2 className="text-center font-display text-3xl text-white sm:text-4xl">{summary.title}</h2>
-      <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <div>
-          <div className="label mb-2 text-neon-lime">Through to {summary.next}</div>
-          <ul className="space-y-2">
-            {summary.advanced.map((id, i) => {
-              const p = byId(id);
-              return (
-                p && (
-                  <li key={id} className="flex items-center gap-3 rounded-2xl border border-neon-lime/40 bg-neon-lime/10 px-3 py-2 animate-pop" style={{ animationDelay: `${i * 0.2}s` }}>
-                    <Avatar player={p} />
-                    <span className="flex-1 truncate font-bold">{p.name}</span>
-                    <span className="font-display tabular-nums">{p.score}</span>
-                  </li>
-                )
-              );
-            })}
-          </ul>
-        </div>
-        <div>
-          <div className="label mb-2 text-neon-pink">Eliminated</div>
-          {summary.eliminated.length === 0 && <p className="text-white/50">Nobody this time!</p>}
-          <ul className="space-y-2">
-            {summary.eliminated.map((id) => {
-              const p = byId(id);
-              return (
-                p && (
-                  <li key={id} className="flex items-center gap-3 rounded-2xl bg-white/5 px-3 py-2 opacity-70">
-                    <Avatar player={p} />
-                    <span className="flex-1 truncate font-bold line-through decoration-neon-pink/70">{p.name}</span>
-                    <span className="font-display tabular-nums">{p.score}</span>
-                  </li>
-                )
-              );
-            })}
-          </ul>
-        </div>
+      <p className="mt-2 text-center text-white/70">
+        {intoFinal
+          ? "Everyone goes into The Final. Here are the lives you've earned."
+          : "Nobody goes home. Climb the standings in The Grid to earn more lives for The Final."}
+      </p>
+      <div className="mt-6 flex items-center justify-between px-3 text-xs font-bold uppercase tracking-widest text-white/40">
+        <span>Standings</span>
+        <span>{intoFinal ? "Lives" : "Lives if The Final started now"}</span>
       </div>
+      <ol className="mt-2 space-y-2">
+        {summary.ranking.map((id, i) => {
+          const p = byId(id);
+          if (!p) return null;
+          return (
+            <li
+              key={id}
+              className={`flex items-center gap-3 rounded-2xl px-3 py-2 animate-pop ${p.id === me?.id ? "bg-neon-cyan/10 ring-1 ring-neon-cyan/40" : "bg-white/5"}`}
+              style={{ animationDelay: `${Math.min(i, 10) * 0.08}s` }}
+            >
+              <span className="w-6 text-center font-display text-white/50">{i + 1}</span>
+              <Avatar player={p} size="sm" />
+              <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
+              <span className="w-14 text-right font-display tabular-nums">{p.score}</span>
+              <span className="w-16 text-right">
+                <Lives count={summary.lives[id]} />
+              </span>
+            </li>
+          );
+        })}
+      </ol>
       <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} />
     </div>
   );
@@ -239,13 +246,13 @@ export function Scoreboard({ state, me }) {
             {p.status === "playing" && state.backing?.[p.id] > 0 && (
               <Tag title="Audience members backing this player to win">{state.backing[p.id]} backing</Tag>
             )}
-            {showAnswered && p.status === "playing" && (
-              <span
-                title={p.answered ? "Answered" : "Still thinking"}
-                className={`h-2.5 w-2.5 shrink-0 rounded-full ${p.answered ? "bg-neon-lime shadow-[0_0_8px_#7dff6b]" : "border border-white/30"}`}
-              />
+            {showAnswered && p.status === "playing" && p.answered && (
+              <Tag tone="cyan" title="Answered">
+                In
+              </Tag>
             )}
-            {p.status === "out" && <span className="text-[10px] font-bold uppercase text-neon-pink">Out R{p.outRound}</span>}
+            {p.status === "playing" && state.phase.startsWith("final_") && <Lives count={p.lives} size="sm" />}
+            {p.status === "out" && <span className="text-[10px] font-bold uppercase text-neon-pink">Out</span>}
             {p.status === "spectator" && <span className="text-[10px] font-bold uppercase text-white/50">Audience</span>}
             {!p.connected && <Tag title="Disconnected">Offline</Tag>}
             <span className="w-12 text-right font-display text-sm tabular-nums">{p.score}</span>

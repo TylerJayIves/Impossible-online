@@ -220,12 +220,137 @@ test("pace stretches every timer and can change mid-game", async () => {
   room.destroy();
 });
 
-test("audience: spectators play along and make predictions without affecting the game", async () => {
+/** Plays a game with scripted answers until it ends. `answers(room, player)` returns a choice or null. */
+async function playOut(room, { answers, onPhase = () => {} } = {}) {
+  await until(() => {
+    onPhase(room);
+    if (["r1_question", "final_question"].includes(room.phase)) {
+      for (const p of room.list) {
+        if (!p.isBot && !p.answer && room.eligibleToAnswer(p)) {
+          const choice = answers(room, p);
+          if (choice) room.answer(p.token, choice);
+        }
+      }
+    } else if (room.phase === "grid_play") {
+      for (const p of room.playing()) if (!p.isBot && p.grid?.status === "playing") room.gridBank(p.token);
+    } else if (room.phase === "jackpot_decision" && room.champion) {
+      room.jackpotDecision(room.byId(room.champion).token, false);
+    }
+    return room.phase === "game_over";
+  }, 30000);
+}
+
+const wrongOf = (room) => room.question.options.find((o) => o !== room.question.correct && o !== room.question.impossible);
+
+test("survival: nobody is knocked out before The Final, and lives follow the standings", async () => {
+  const room = makeRoom();
+  room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
+  const tokens = ["human-token-1", "human-token-2", "human-token-3", "human-token-4", "human-token-5", "human-token-6"];
+  tokens.forEach((t, i) => room.join({ token: t, name: `P${i + 1}`, socketId: `s${i}` }));
+  room.start(tokens[0]);
+  // P1 and P2 answer correctly; P3 and P4 answer wrongly; P5 and P6 pick impossible answers.
+  const plan = { "human-token-1": "correct", "human-token-2": "correct", "human-token-3": "wrong", "human-token-4": "wrong" };
+  await until(() => {
+    if (room.phase === "r1_question") {
+      for (const t of tokens) {
+        const p = room.players.get(t);
+        if (p.answer || !room.eligibleToAnswer(p)) continue;
+        const kind = plan[t] || "impossible";
+        room.answer(t, kind === "correct" ? room.question.correct : kind === "wrong" ? wrongOf(room) : room.question.impossible);
+      }
+    } else if (room.phase === "grid_play") {
+      tokens.forEach((t) => room.gridBank(t));
+    }
+    return room.phase === "final_intro";
+  });
+  assert.ok(room.list.every((p) => p.status === "playing"), "everyone reaches The Final");
+  await until(() => room.phase === "final_question");
+  const lives = tokens.map((t) => room.players.get(t).lives);
+  assert.deepStrictEqual(lives.slice(0, 2), [3, 3], "top third get 3 lives");
+  assert.deepStrictEqual(lives.slice(2, 4), [2, 2], "middle third get 2");
+  assert.deepStrictEqual(lives.slice(4), [1, 1], "bottom third get 1");
+  assert.deepStrictEqual(room.livesFor(room.list.slice(0, 2)), { [room.list[0].id]: 3, [room.list[1].id]: 2 }, "2 players: 3 and 2");
+  room.destroy();
+});
+
+test("survival: wrong answers cost a life, impossible knocks you out, last one standing wins", async () => {
   const room = makeRoom();
   room.settings.qualifierQuestions = 3;
   room.settings.gridRounds = 1;
   room.join({ token: "human-token-1", name: "Ace", socketId: "s1" });
   room.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
+  room.join({ token: "human-token-3", name: "Cal", socketId: "s3" });
+  room.start("human-token-1");
+  const ace = room.players.get("human-token-1");
+  const bea = room.players.get("human-token-2");
+  const cal = room.players.get("human-token-3");
+
+  await playOut(room, {
+    answers: (r, p) => {
+      // Qualifier: Ace top, Bea middle (wrong), Cal bottom (impossible), so lives are 3 / 2 / 1.
+      if (r.phase === "r1_question") return p === ace ? r.question.correct : p === bea ? wrongOf(r) : r.question.impossible;
+      if (p === ace) return r.question.correct; // always right
+      if (p === cal) return r.question.impossible; // out on the first Final question
+      return wrongOf(r); // Bea loses a life each question
+    },
+    onPhase: (r) => {
+      if (r.phase === "final_reveal" && r.finalIndex === 1) {
+        assert.strictEqual(cal.status, "out", "impossible knocks you out whatever your lives");
+        assert.strictEqual(r.reveal.results[bea.id].livesLost, 1, "wrong answer costs one life");
+        assert.strictEqual(r.reveal.results[ace.id].delta, 100);
+      }
+    },
+  });
+  assert.strictEqual(room.champion, ace.id);
+  assert.strictEqual(bea.lives, 0);
+  assert.ok(bea.outAt > cal.outAt, "Bea lasted longer than Cal");
+  assert.deepStrictEqual(room.standings(), [ace.id, bea.id, cal.id], "standings follow how long you lasted");
+  room.destroy();
+});
+
+test("survival: a question that would knock out everyone left spares them all", async () => {
+  const room = makeRoom();
+  room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
+  room.join({ token: "human-token-1", name: "Ace", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
+  room.start("human-token-1");
+  await until(() => {
+    if (room.phase === "grid_play") ["human-token-1", "human-token-2"].forEach((t) => room.gridBank(t));
+    return room.phase === "final_question";
+  });
+  room.answer("human-token-1", room.question.impossible);
+  room.answer("human-token-2", room.question.impossible);
+  await until(() => room.phase === "final_reveal");
+  assert.strictEqual(room.reveal.spared, true);
+  assert.ok(room.list.every((p) => p.status === "playing" && p.lives > 0), "nobody goes");
+  room.destroy();
+});
+
+test("survival: after the question cap, the highest score still standing wins", async () => {
+  const room = makeRoom();
+  room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
+  room.join({ token: "human-token-1", name: "Ace", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
+  room.start("human-token-1");
+  const ace = room.players.get("human-token-1");
+  await playOut(room, {
+    answers: (r, p) => (r.phase === "r1_question" ? (p === ace ? r.question.correct : wrongOf(r)) : r.question.correct),
+  });
+  assert.strictEqual(room.finalIndex, 15, "Final stops at the cap");
+  assert.strictEqual(room.champion, ace.id, "Ace had the higher score");
+  room.destroy();
+});
+
+test("audience: spectators play along and back a champion, worth more the earlier they pick", async () => {
+  const room = makeRoom();
+  room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
+  room.join({ token: "human-token-1", name: "Ace", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
+  room.addBot("human-token-1");
   room.start("human-token-1");
   await until(() => room.phase === "r1_question");
 
@@ -237,66 +362,60 @@ test("audience: spectators play along and make predictions without affecting the
   assert.ok(room.answer("human-token-3", room.question.correct).error, "audience can't answer for real");
   assert.ok(room.predictChampion("human-token-1", ace.id).error, "contestants can't predict");
   assert.ok(room.predictChampion("human-token-3", ace.id).ok);
+  assert.strictEqual(cal.predict.championValue, 200, "3 contestants = 2 rivals = 200");
   assert.strictEqual(room.viewFor("human-token-2").backing[ace.id], 1);
 
-  const wrongOf = () => room.question.options.find((o) => o !== room.question.correct && o !== room.question.impossible);
   let playedAlong = 0;
-  let lockedChecked = false;
-  await until(() => {
-    const ph = room.phase;
-    if (ph === "r1_question" || ph === "final_question") {
-      if (!ace.answer) room.answer("human-token-1", room.question.correct);
-      const bea = room.players.get("human-token-2");
-      if (bea.status === "playing" && !bea.answer) room.answer("human-token-2", wrongOf());
-      if (!cal.predict.answer && room.audienceAnswer("human-token-3", room.question.correct).ok) playedAlong++;
-      if (ph === "final_question" && !lockedChecked) {
-        assert.ok(room.predictChampion("human-token-3", ace.id).error, "picks lock once The Final starts");
-        lockedChecked = true;
+  await playOut(room, {
+    answers: (r, p) => (p === ace ? r.question.correct : r.question.impossible),
+    onPhase: (r) => {
+      if (["r1_question", "final_question", "jackpot_question"].includes(r.phase) && !cal.predict.answer) {
+        if (r.audienceAnswer("human-token-3", r.question.correct).ok) playedAlong++;
       }
-    } else if (ph === "grid_play" && !cal.predict.gridCall) {
-      assert.ok(room.predictGrid("human-token-3", ace.id).ok);
-      room.gridBank("human-token-1");
-      room.gridBank("human-token-2");
-    } else if (ph === "jackpot_decision" && room.champion) {
-      if (!cal.predict.jackpotCall) assert.ok(room.predictJackpot("human-token-3", false).ok);
-      room.jackpotDecision("human-token-1", false);
-    }
-    return room.phase === "game_over";
-  }, 30000);
+      if (r.phase === "grid_play" && !cal.predict.gridCall) assert.ok(r.predictGrid("human-token-3", ace.id).ok);
+      if (r.phase === "jackpot_decision" && !cal.predict.jackpotCall) assert.ok(r.predictJackpot("human-token-3", false).ok);
+    },
+  });
 
   assert.strictEqual(room.champion, ace.id);
-  assert.ok(lockedChecked);
   assert.strictEqual(cal.predict.championResult, "won");
   assert.strictEqual(cal.predict.jackpotResult, "won");
   assert.ok(playedAlong >= 4);
-  // 300 champion + 100 jackpot call + 50 per correct play-along (grid call scores nothing: nobody found a tile)
-  assert.strictEqual(cal.predict.points, 300 + 100 + 50 * playedAlong);
+  const gridPoints = cal.predict.gridResult === "won" ? 100 : 0;
+  assert.strictEqual(cal.predict.points, 200 + 100 + gridPoints + 50 * playedAlong);
   assert.strictEqual(cal.score, 0, "audience points never touch the real score");
   assert.strictEqual(room.viewFor("human-token-1").bestPredictor, cal.id);
+  assert.ok(room.predictChampion("human-token-3", ace.id).error, "picks close once there's a champion");
   room.destroy();
 });
 
-test("audience: knocked-out bots join in and grid calls pay the top finder", async () => {
+test("audience: players knocked out of The Final join in, and bots back a champion", async () => {
   const room = makeRoom();
   room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
   room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
   for (let i = 0; i < 4; i++) room.addBot("human-token-1");
   room.start("human-token-1");
-  // The host answers perfectly so that a bot is the one knocked out.
-  await until(() => {
-    if (room.phase === "r1_question" && !room.players.get("human-token-1").answer) {
-      room.answer("human-token-1", room.question.correct);
-    }
-    return room.phase === "grid_play";
+  let sawAudience = false;
+  const shouldHavePicked = new Set(); // bots knocked out while there was still a choice of champion
+  await playOut(room, {
+    answers: (r) => r.question.impossible, // the host goes out on the first Final question
+    onPhase: (r) => {
+      const host = r.players.get("human-token-1");
+      if (r.phase === "final_question" && host.status === "out" && r.playing().length > 1) {
+        const view = r.viewFor("human-token-1");
+        assert.strictEqual(view.audience.isAudience, true);
+        assert.strictEqual(view.audience.canPickChampion, true);
+        sawAudience = true;
+      }
+      if (r.phase === "final_reveal" && r.playing().length > 1) {
+        r.list.filter((b) => b.isBot && b.status === "out").forEach((b) => shouldHavePicked.add(b));
+      }
+    },
   });
-  const audienceBots = room.list.filter((p) => p.isBot && p.status === "out");
-  assert.ok(audienceBots.length >= 1);
-  assert.ok(audienceBots.every((b) => b.predict.champion), "knocked-out bots back a champion");
-  assert.ok(audienceBots.every((b) => b.predict.gridCall), "and call the grid");
-  await until(() => room.phase === "grid_reveal");
-  const { topFinders } = room.reveal;
-  for (const b of audienceBots) {
-    assert.strictEqual(b.predict.gridResult, topFinders.includes(b.predict.gridCall) ? "won" : "lost");
+  assert.ok(sawAudience || room.playing().length <= 1, "host became audience during The Final");
+  for (const b of shouldHavePicked) {
+    assert.ok(b.predict.champion && b.predict.championResult, `${b.name} should have backed a champion`);
   }
   room.destroy();
 });

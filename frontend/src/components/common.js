@@ -23,6 +23,18 @@ export function Icon({ name, className = "h-5 w-5" }) {
   );
 }
 
+/** Life pips for The Final: filled for each life left, out of 3. */
+export function Lives({ count, max = 3, size = "md" }) {
+  const dot = size === "sm" ? "h-2 w-2" : "h-3 w-3";
+  return (
+    <span className="inline-flex items-center gap-1" title={`${count} ${count === 1 ? "life" : "lives"} left`} aria-label={`${count} ${count === 1 ? "life" : "lives"} left`}>
+      {Array.from({ length: max }).map((_, i) => (
+        <span key={i} className={`${dot} rounded-full ${i < count ? "bg-neon-pink shadow-[0_0_6px_#ff2e88]" : "border border-white/25"}`} />
+      ))}
+    </span>
+  );
+}
+
 /** Small uppercase text tag used instead of emoji markers. */
 export function Tag({ children, tone = "muted", title }) {
   const tones = {
@@ -198,7 +210,7 @@ export function HowToPlay({ onClose }) {
         <p>
           Pick the impossible answer and you <b>lose 100</b> and are <b>frozen out</b> of the next question.
         </p>
-        <p>The lowest scorers are knocked out at the end of the round.</p>
+        <p>Nobody is knocked out. Your score decides how many lives you start The Final with.</p>
       </Section>
       <Section n={2} title="The Grid" color="text-neon-gold">
         <p>
@@ -214,12 +226,17 @@ export function HowToPlay({ onClose }) {
           <b>Part 2:</b> the rest of the question appears, e.g. <i>"…refers to one piece attacking two pieces at once?"</i> Pick the
           one correct answer for <b>200 points and £200</b>, even if you busted.
         </p>
-        <p>The top two go through to the Final.</p>
+        <p>Everyone plays every grid. Nobody is knocked out.</p>
       </Section>
       <Section n={3} title="The Final" color="text-neon-pink">
-        <p>Head to head. The first to 3 correct answers is the champion.</p>
         <p>
-          Pick the impossible answer in the Final and you're <b>out instantly</b>.
+          Everyone plays. Your score so far earns you lives: the top third start with <b>3</b>, the middle third with <b>2</b>
+          and the bottom third with <b>1</b>.
+        </p>
+        <p>A wrong answer, or running out of time, costs a life. Lose them all and you're out.</p>
+        <p>
+          Pick the impossible answer and you're <b>out instantly</b>, however many lives you have. Questions get harder as
+          the field thins out, and the last one standing is the champion.
         </p>
       </Section>
       <div className="rounded-2xl border border-neon-gold/40 bg-neon-gold/10 p-4">
@@ -233,7 +250,8 @@ export function HowToPlay({ onClose }) {
         <div className="space-y-1 text-white/80">
           <p>Players who are knocked out (and anyone watching) keep playing for audience points, on their own leaderboard:</p>
           <p>
-            <b>Pick the champion:</b> back a contestant to win, for 300. Change your mind until The Final starts.
+            <b>Pick the champion:</b> back a contestant to win. It's worth 100 for every rival still in the game when you
+            pick, so early picks pay more.
           </p>
           <p>
             <b>Play along:</b> answer every question yourself. Right +50, impossible −50.
@@ -260,7 +278,7 @@ export function Stamp({ children, tone = "pink" }) {
   };
   return (
     <span
-      className={`inline-block -rotate-6 rounded-lg border-4 px-3 py-1 font-display text-sm uppercase tracking-wider animate-stamp ${colors[tone]}`}
+      className={`inline-block -rotate-6 rounded-lg border-2 px-1.5 py-0.5 font-display text-[10px] sm:border-4 sm:px-3 sm:py-1 sm:text-sm uppercase tracking-wider animate-stamp ${colors[tone]}`}
     >
       {children}
     </span>

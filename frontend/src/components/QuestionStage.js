@@ -1,34 +1,35 @@
 import React, { useEffect, useState } from "react";
 import { sfx } from "../lib/sound";
-import { Avatar, Stamp, Timer, money } from "./common";
+import { Avatar, Lives, Stamp, Timer, money } from "./common";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
-function FinalDuel({ state }) {
-  const finalists = state.players.filter((p) => p.status === "playing" || (p.outRound === 3 && p.id !== state.champion));
-  const target = state.progress.finalTarget;
+/** Everyone in The Final, with their lives. Knocked-out players stay on the board, greyed out. */
+function FinalField({ state, me }) {
+  const inFinal = state.players.filter((p) => p.status === "playing" || (p.outRound === 3 && p.id !== state.champion));
+  const standing = inFinal.filter((p) => p.status === "playing");
+  const sorted = [...inFinal].sort(
+    (a, b) => (b.status === "playing") - (a.status === "playing") || b.lives - a.lives || b.score - a.score
+  );
   return (
-    <div className="mb-5 grid grid-cols-2 gap-3">
-      {finalists.slice(0, 2).map((p) => (
-        <div
-          key={p.id}
-          className={`flex items-center gap-3 rounded-2xl bg-white/5 px-3 py-2 ${p.status !== "playing" ? "opacity-40 grayscale" : ""}`}
-        >
-          <Avatar player={p} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-bold">{p.name}</div>
-            <div className="mt-1 flex gap-1">
-              {Array.from({ length: target }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`h-3 flex-1 rounded-full ${i < p.finalPoints ? "bg-neon-lime shadow-[0_0_8px_#7dff6b]" : "bg-white/15"}`}
-                />
-              ))}
-            </div>
+    <div className="mb-5">
+      <div className="mb-2 text-xs font-bold uppercase tracking-widest text-white/50">
+        {standing.length} of {inFinal.length} still standing
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {sorted.map((p) => (
+          <div
+            key={p.id}
+            className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${p.id === me?.id ? "bg-neon-cyan/10 ring-1 ring-neon-cyan/40" : "bg-white/5"} ${
+              p.status !== "playing" ? "opacity-40 grayscale" : ""
+            }`}
+          >
+            <Avatar player={p} size="sm" />
+            <span className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</span>
+            {p.status === "playing" ? <Lives count={p.lives} size="sm" /> : <span className="text-[10px] font-bold text-neon-pink">OUT</span>}
           </div>
-          {p.status !== "playing" && <span className="text-xs font-bold text-neon-pink">OUT</span>}
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
@@ -46,10 +47,16 @@ function ResultBanner({ result, kind, state }) {
   let text;
   if (kind === "jackpot") {
     text = r === "correct" ? `You won ${money(state.settings.jackpot)}!` : "So close. The jackpot slips away.";
-  } else if (r === "correct") text = kind === "final" ? "Correct! One step closer." : `Correct! +${delta}`;
+  } else if (kind === "final" && r !== "correct" && state.reveal.spared) {
+    text = "That would have knocked out everyone left, so nobody goes!";
+  } else if (kind === "final" && r === "impossible") {
+    text = "IMPOSSIBLE! You're out of The Final.";
+  } else if (kind === "final" && (r === "wrong" || r === "timeout")) {
+    const lead = r === "wrong" ? "Wrong answer" : "Too slow";
+    text = result.out ? `${lead}, and that was your last life. You're out!` : `${lead}: you lose a life (${result.lives} left).`;
+  } else if (r === "correct") text = `Correct! +${delta}`;
   else if (r === "impossible") {
-    if (kind === "final") text = state.reveal.spared ? "Impossible! You both survive… just." : "IMPOSSIBLE! You're out of the final.";
-    else text = state.reveal.spared ? "Everyone went impossible! −100, but nobody is frozen." : "IMPOSSIBLE! −100 and frozen for the next question.";
+    text = state.reveal.spared ? "Everyone went impossible! −100, but nobody is frozen." : "IMPOSSIBLE! −100 and frozen for the next question.";
   } else if (r === "wrong") text = "Wrong answer, no points.";
   else if (r === "timeout") text = "Too slow! No answer.";
   else if (r === "frozen") text = "You were frozen for this one.";
@@ -128,7 +135,9 @@ export default function QuestionStage({ state, game, me }) {
     ) : kind === "final" ? (
       <>
         <span className="text-neon-pink">Round 3 · The Final</span>
-        <span className="text-white/50">First to {state.progress.finalTarget}</span>
+        <span className="text-white/50">
+          Question {state.progress.finalIndex} · last one standing wins
+        </span>
       </>
     ) : (
       <>
@@ -153,14 +162,14 @@ export default function QuestionStage({ state, game, me }) {
   return (
     <div className={`panel p-5 sm:p-8 animate-fadeIn ${kind === "jackpot" ? "border-neon-gold/50 shadow-neon-gold/20" : ""}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm font-bold uppercase tracking-widest">{heading}</div>
-      {kind === "final" && <FinalDuel state={state} />}
+      {kind === "final" && <FinalField state={state} me={me} />}
       {!isReveal && <Timer endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} tick={canAnswer && !selected} />}
 
       <h2 key={question.text} className="my-6 text-center text-2xl font-extrabold leading-snug sm:text-4xl animate-fadeIn">
         {question.text}
       </h2>
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {question.options.map((opt, i) => {
           const isCorrect = isReveal && opt === reveal?.correct;
           const isImpossible = isReveal && opt === reveal?.impossible;
@@ -184,11 +193,24 @@ export default function QuestionStage({ state, game, me }) {
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/30 font-display text-base text-white/70">
                 {LETTERS[i]}
               </span>
-              <span className="flex-1">{opt}</span>
-              {isReveal && isImpossible && <Stamp>Impossible</Stamp>}
-              {isReveal && isCorrect && <Stamp tone="lime">Correct</Stamp>}
+              <span className="min-w-0 flex-1">{opt}</span>
+              {isReveal && isImpossible && (
+                <span className="shrink-0">
+                  <Stamp>Impossible</Stamp>
+                </span>
+              )}
+              {isReveal && isCorrect && (
+                <span className="shrink-0">
+                  <Stamp tone="lime">Correct</Stamp>
+                </span>
+              )}
               {pickers.length > 0 && (
-                <span className="flex -space-x-2">
+                <span className="shrink-0 rounded-full bg-black/30 px-2 py-0.5 text-xs font-bold text-white/70 sm:hidden" title={pickers.map((p) => p.name).join(", ")}>
+                  {pickers.length}
+                </span>
+              )}
+              {pickers.length > 0 && (
+                <span className="hidden -space-x-2 sm:flex">
                   {pickers.slice(0, 6).map((p) => (
                     <Avatar key={p.id} player={p} size="sm" />
                   ))}
