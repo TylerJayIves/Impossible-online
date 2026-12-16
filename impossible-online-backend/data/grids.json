@@ -3,7 +3,11 @@
     "lead": "Which term used in the game of chess…",
     "ask": "…refers to one piece attacking two or more opposing pieces at the same time?",
     "correct": "Fork",
-    "possible": ["En passant", "Stalemate", "En prise"],
+    "possible": [
+      "En passant",
+      "Stalemate",
+      "En prise"
+    ],
     "impossible": {
       "Huff": "A draughts term, not chess",
       "Trump": "A card-game term, not chess",
@@ -16,7 +20,11 @@
     "lead": "Which planet in our Solar System…",
     "ask": "…is the hottest, even though it isn't the closest to the Sun?",
     "correct": "Venus",
-    "possible": ["Mercury", "Uranus", "Neptune"],
+    "possible": [
+      "Mercury",
+      "Uranus",
+      "Neptune"
+    ],
     "impossible": {
       "Pluto": "A dwarf planet since 2006, not a planet",
       "Ceres": "A dwarf planet in the asteroid belt",
@@ -29,7 +37,11 @@
     "lead": "Which country that shares a land border with mainland France…",
     "ask": "…has Catalan as its only official language?",
     "correct": "Andorra",
-    "possible": ["Monaco", "Luxembourg", "Switzerland"],
+    "possible": [
+      "Monaco",
+      "Luxembourg",
+      "Switzerland"
+    ],
     "impossible": {
       "The Rhine": "A river that forms part of the border, not a country",
       "The Pyrenees": "A mountain range on the border, not a country",
@@ -42,7 +54,11 @@
     "lead": "Which mammal…",
     "ask": "…lays eggs?",
     "correct": "Platypus",
-    "possible": ["Pangolin", "Bat", "Dolphin"],
+    "possible": [
+      "Pangolin",
+      "Bat",
+      "Dolphin"
+    ],
     "impossible": {
       "Whale shark": "A fish, not a mammal",
       "Pterodactyl": "A flying reptile, not a mammal",
@@ -55,7 +71,11 @@
     "lead": "Which bone in the human body…",
     "ask": "…is the smallest?",
     "correct": "Stapes",
-    "possible": ["Hyoid", "Patella", "Femur"],
+    "possible": [
+      "Hyoid",
+      "Patella",
+      "Femur"
+    ],
     "impossible": {
       "Achilles tendon": "A tendon, not a bone",
       "Cartilage": "Flexible tissue, not a bone",
@@ -68,7 +88,11 @@
     "lead": "Which play by William Shakespeare…",
     "ask": "…features the shipwrecked magician Prospero?",
     "correct": "The Tempest",
-    "possible": ["Macbeth", "Twelfth Night", "Hamlet"],
+    "possible": [
+      "Macbeth",
+      "Twelfth Night",
+      "Hamlet"
+    ],
     "impossible": {
       "Sonnet 18": "One of Shakespeare's poems, not a play",
       "The Globe": "The theatre his company performed in",
@@ -81,7 +105,11 @@
     "lead": "Which national capital city…",
     "ask": "…is the southernmost capital of any country in the world?",
     "correct": "Wellington",
-    "possible": ["Canberra", "Ottawa", "Brasília"],
+    "possible": [
+      "Canberra",
+      "Ottawa",
+      "Brasília"
+    ],
     "impossible": {
       "New South Wales": "An Australian state, not a city",
       "Ontario": "A Canadian province, not a city",
@@ -94,7 +122,11 @@
     "lead": "Which person who was a member of The Beatles…",
     "ask": "…was replaced on drums by Ringo Starr in 1962?",
     "correct": "Pete Best",
-    "possible": ["Stuart Sutcliffe", "George Harrison", "Ringo Starr"],
+    "possible": [
+      "Stuart Sutcliffe",
+      "George Harrison",
+      "Ringo Starr"
+    ],
     "impossible": {
       "Abbey Road": "An album and a studio, not a person",
       "Penny Lane": "A song and a street, not a person",
@@ -107,7 +139,11 @@
     "lead": "Which city that has hosted the Summer Olympics…",
     "ask": "…hosted the 1904 Games, the first ever held in North America?",
     "correct": "St. Louis",
-    "possible": ["Melbourne", "Helsinki", "Antwerp"],
+    "possible": [
+      "Melbourne",
+      "Helsinki",
+      "Antwerp"
+    ],
     "impossible": {
       "Wembley Stadium": "A stadium, not a city",
       "Mount Olympus": "A mountain in Greek myth, not a city",
@@ -120,7 +156,11 @@
     "lead": "Which creature from the Harry Potter books…",
     "ask": "…is a Hippogriff?",
     "correct": "Buckbeak",
-    "possible": ["Hedwig", "Crookshanks", "Fawkes"],
+    "possible": [
+      "Hedwig",
+      "Crookshanks",
+      "Fawkes"
+    ],
     "impossible": {
       "Hogwarts": "A school, not a creature",
       "Quidditch": "A sport, not a creature",
@@ -133,7 +173,11 @@
     "lead": "Which chemical element…",
     "ask": "…is the only metal that's liquid at room temperature?",
     "correct": "Mercury",
-    "possible": ["Krypton", "Tin", "Helium"],
+    "possible": [
+      "Krypton",
+      "Tin",
+      "Helium"
+    ],
     "impossible": {
       "Steel": "An alloy of iron and carbon, not an element",
       "Bronze": "An alloy of copper and tin, not an element",
@@ -146,7 +190,11 @@
     "lead": "Which programming language…",
     "ask": "…was created by Apple for building iPhone apps?",
     "correct": "Swift",
-    "possible": ["Python", "Ruby", "Java"],
+    "possible": [
+      "Python",
+      "Ruby",
+      "Java"
+    ],
     "impossible": {
       "Photoshop": "Image-editing software, not a language",
       "Firefox": "A web browser, not a language",
@@ -159,7 +207,11 @@
     "lead": "Which cheese…",
     "ask": "…comes from Cyprus and is famous for not melting when grilled?",
     "correct": "Halloumi",
-    "possible": ["Paneer", "Feta", "Mozzarella"],
+    "possible": [
+      "Paneer",
+      "Feta",
+      "Mozzarella"
+    ],
     "impossible": {
       "Tofu": "Made from soya beans, not milk, so it isn't cheese",
       "Rennet": "An enzyme used to make cheese, not a cheese",
@@ -172,7 +224,11 @@
     "lead": "Which woodwind instrument…",
     "ask": "…has a body made of brass, yet is still classed as woodwind?",
     "correct": "Saxophone",
-    "possible": ["Flute", "Oboe", "Bassoon"],
+    "possible": [
+      "Flute",
+      "Oboe",
+      "Bassoon"
+    ],
     "impossible": {
       "Reed": "A part of some woodwind instruments, not an instrument",
       "Mouthpiece": "A part of an instrument, not an instrument",
@@ -185,7 +241,11 @@
     "lead": "Which place with official city status in the UK…",
     "ask": "…is the smallest city in the UK by population?",
     "correct": "St Davids",
-    "possible": ["Wells", "Ripon", "Preston"],
+    "possible": [
+      "Wells",
+      "Ripon",
+      "Preston"
+    ],
     "impossible": {
       "Yorkshire": "A county, not a city",
       "Cornwall": "A county, not a city",
@@ -198,7 +258,11 @@
     "lead": "Which Disney animated film…",
     "ask": "…is set in Colombia?",
     "correct": "Encanto",
-    "possible": ["Moana", "Bambi", "Frozen"],
+    "possible": [
+      "Moana",
+      "Bambi",
+      "Frozen"
+    ],
     "impossible": {
       "Mickey Mouse": "A character, not a film",
       "Elsa": "A character from Frozen, not a film",
@@ -211,13 +275,612 @@
     "lead": "Which country that is part of the United Kingdom…",
     "ask": "…has a red dragon on its flag?",
     "correct": "Wales",
-    "possible": ["England", "Scotland", "Northern Ireland"],
+    "possible": [
+      "England",
+      "Scotland",
+      "Northern Ireland"
+    ],
     "impossible": {
       "Great Britain": "An island, not one of the UK's countries",
       "The Isle of Man": "A Crown Dependency, not part of the UK",
       "The Channel Islands": "Crown Dependencies, not part of the UK",
       "Cornwall": "A county in England",
       "Ulster": "A historic province, not one of the UK's countries"
+    }
+  },
+  {
+    "lead": "Which social media app…",
+    "ask": "…absorbed the lip-syncing app Musical.ly in 2018?",
+    "correct": "TikTok",
+    "possible": [
+      "Instagram",
+      "Snapchat",
+      "Pinterest"
+    ],
+    "impossible": {
+      "Hashtag": "A tag on a post, not an app",
+      "Influencer": "A person, not an app",
+      "Selfie": "A photo, not an app",
+      "Algorithm": "The software that picks what you see, not an app",
+      "Wi-Fi": "A way to connect to the internet, not an app"
+    }
+  },
+  {
+    "lead": "Which Pokémon…",
+    "ask": "…is the Electric-type mascot of the whole series?",
+    "correct": "Pikachu",
+    "possible": [
+      "Jigglypuff",
+      "Snorlax",
+      "Charmander"
+    ],
+    "impossible": {
+      "Poké Ball": "An item for catching Pokémon",
+      "Ash Ketchum": "A trainer, not a Pokémon",
+      "Pallet Town": "A town, not a Pokémon",
+      "Thunderbolt": "A move, not a Pokémon",
+      "Game Boy": "The console the first games were on"
+    }
+  },
+  {
+    "lead": "Which Marvel superhero…",
+    "ask": "…is secretly Peter Parker?",
+    "correct": "Spider-Man",
+    "possible": [
+      "Iron Man",
+      "Black Panther",
+      "Doctor Strange"
+    ],
+    "impossible": {
+      "Thanos": "A villain, not a hero",
+      "Infinity Gauntlet": "An object, not a hero",
+      "Stan Lee": "The comics writer who co-created them",
+      "Wakanda": "A country in the films",
+      "The Avengers": "A team, not a single hero"
+    }
+  },
+  {
+    "lead": "Which actor who has played James Bond…",
+    "ask": "…was the first to play him in a feature film?",
+    "correct": "Sean Connery",
+    "possible": [
+      "Roger Moore",
+      "Daniel Craig",
+      "Pierce Brosnan"
+    ],
+    "impossible": {
+      "M": "Bond's boss, a character",
+      "Aston Martin": "Bond's car",
+      "Ian Fleming": "The author who created Bond",
+      "Q": "The gadget-maker, a character",
+      "MI6": "The agency Bond works for"
+    }
+  },
+  {
+    "lead": "Which member of the European Union…",
+    "ask": "…still uses its own krona instead of the euro?",
+    "correct": "Sweden",
+    "possible": [
+      "Austria",
+      "Ireland",
+      "Portugal"
+    ],
+    "impossible": {
+      "Euro": "A currency, not a country",
+      "Brussels": "A city, not a country",
+      "Scandinavia": "A region made up of several countries",
+      "Brexit": "An event, not a country",
+      "Baltic Sea": "A sea, not a country"
+    }
+  },
+  {
+    "lead": "Which main character in Friends…",
+    "ask": "…works as a palaeontologist?",
+    "correct": "Ross",
+    "possible": [
+      "Chandler",
+      "Phoebe",
+      "Joey"
+    ],
+    "impossible": {
+      "Central Perk": "The coffee shop",
+      "Smelly Cat": "Phoebe's song",
+      "Manhattan": "Where they live",
+      "Jennifer Aniston": "An actor, not a character",
+      "Thanksgiving": "A holiday the show often features"
+    }
+  },
+  {
+    "lead": "Which fruit (botanically speaking)…",
+    "ask": "…has its seeds on the outside?",
+    "correct": "Strawberry",
+    "possible": [
+      "Tomato",
+      "Cucumber",
+      "Avocado"
+    ],
+    "impossible": {
+      "Carrot": "A root, not a fruit",
+      "Potato": "A tuber, which is part of the stem",
+      "Broccoli": "A cluster of flower buds",
+      "Lettuce": "Leaves, not a fruit",
+      "Onion": "A bulb, not a fruit"
+    }
+  },
+  {
+    "lead": "Which Nintendo character…",
+    "ask": "…is Mario's brother?",
+    "correct": "Luigi",
+    "possible": [
+      "Yoshi",
+      "Kirby",
+      "Donkey Kong"
+    ],
+    "impossible": {
+      "Mushroom Kingdom": "A place, not a character",
+      "Game Boy": "A console",
+      "Super Star": "A power-up item",
+      "Shigeru Miyamoto": "The real person who created Mario",
+      "Warp Pipe": "A pipe you travel through"
+    }
+  },
+  {
+    "lead": "Which of the world's oceans…",
+    "ask": "…is the smallest?",
+    "correct": "Arctic Ocean",
+    "possible": [
+      "Pacific Ocean",
+      "Atlantic Ocean",
+      "Indian Ocean"
+    ],
+    "impossible": {
+      "Caribbean Sea": "A sea, not an ocean",
+      "Mediterranean Sea": "A sea, not an ocean",
+      "Gulf of Mexico": "A gulf, not an ocean",
+      "Bering Strait": "A strait, not an ocean",
+      "Lake Superior": "A lake, not an ocean"
+    }
+  },
+  {
+    "lead": "Which YouTuber…",
+    "ask": "…is known for huge giveaways and the snack brand Feastables?",
+    "correct": "MrBeast",
+    "possible": [
+      "PewDiePie",
+      "KSI",
+      "Markiplier"
+    ],
+    "impossible": {
+      "Shorts": "A video format, not a person",
+      "Subscribe button": "A button, not a person",
+      "Play Button": "An award YouTube gives creators",
+      "Vlog": "A type of video",
+      "Algorithm": "The software that recommends videos"
+    }
+  },
+  {
+    "lead": "Which chemical element…",
+    "ask": "…has the symbol Fe?",
+    "correct": "Iron",
+    "possible": [
+      "Gold",
+      "Neon",
+      "Oxygen"
+    ],
+    "impossible": {
+      "Rust": "A compound of iron and oxygen",
+      "Plastic": "A man-made material",
+      "Glass": "A material made mostly from sand",
+      "Air": "A mixture of gases",
+      "Granite": "A rock made of several minerals"
+    }
+  },
+  {
+    "lead": "Which character from The Simpsons…",
+    "ask": "…runs the Kwik-E-Mart?",
+    "correct": "Apu",
+    "possible": [
+      "Moe",
+      "Ned Flanders",
+      "Mr Burns"
+    ],
+    "impossible": {
+      "Springfield": "The town they live in",
+      "Duff": "A beer brand",
+      "Krusty Burger": "A restaurant",
+      "Matt Groening": "The real person who created the show",
+      "Donut": "Homer's favourite food"
+    }
+  },
+  {
+    "lead": "Which Premier League football club…",
+    "ask": "…plays its home games at Anfield?",
+    "correct": "Liverpool",
+    "possible": [
+      "Everton",
+      "Brighton",
+      "Brentford"
+    ],
+    "impossible": {
+      "Old Trafford": "A stadium, not a club",
+      "Wembley": "A stadium, not a club",
+      "The Kop": "A stand at Anfield",
+      "Champions League": "A competition",
+      "VAR": "The video referee system"
+    }
+  },
+  {
+    "lead": "Which dinosaur…",
+    "ask": "…had three horns on its face?",
+    "correct": "Triceratops",
+    "possible": [
+      "Stegosaurus",
+      "Velociraptor",
+      "Brachiosaurus"
+    ],
+    "impossible": {
+      "Pterodactyl": "A flying reptile, not a dinosaur",
+      "Plesiosaur": "A marine reptile, not a dinosaur",
+      "Woolly mammoth": "A mammal",
+      "Sabre-toothed tiger": "A mammal",
+      "Fossil": "The remains of an animal"
+    }
+  },
+  {
+    "lead": "Which Star Wars character…",
+    "ask": "…is Luke Skywalker's father?",
+    "correct": "Darth Vader",
+    "possible": [
+      "Han Solo",
+      "Obi-Wan Kenobi",
+      "Yoda"
+    ],
+    "impossible": {
+      "Lightsaber": "A weapon",
+      "Millennium Falcon": "A ship",
+      "Tatooine": "A planet",
+      "The Force": "A mystical power",
+      "Death Star": "A space station"
+    }
+  },
+  {
+    "lead": "Which Olympic sport…",
+    "ask": "…uses a pommel horse?",
+    "correct": "Gymnastics",
+    "possible": [
+      "Archery",
+      "Fencing",
+      "Rowing"
+    ],
+    "impossible": {
+      "Gold medal": "A prize, not a sport",
+      "Olympic flame": "A symbol of the Games",
+      "Podium": "Where medals are presented",
+      "Paris 2024": "An edition of the Games",
+      "Stadium": "A venue, not a sport"
+    }
+  },
+  {
+    "lead": "Which Taylor Swift album…",
+    "ask": "…is named after the year she was born?",
+    "correct": "1989",
+    "possible": [
+      "Folklore",
+      "Red",
+      "Midnights"
+    ],
+    "impossible": {
+      "Shake It Off": "A song, not an album",
+      "Swifties": "Her fans",
+      "The Eras Tour": "A concert tour",
+      "Travis Kelce": "Her boyfriend, a person",
+      "Grammy": "An award"
+    }
+  },
+  {
+    "lead": "Which Disney princess…",
+    "ask": "…has a pet tiger called Rajah?",
+    "correct": "Jasmine",
+    "possible": [
+      "Ariel",
+      "Mulan",
+      "Moana"
+    ],
+    "impossible": {
+      "Tinker Bell": "A fairy, not a princess",
+      "Genie": "A character, but not a princess",
+      "Glass slipper": "An object from Cinderella",
+      "Abu": "Aladdin's monkey",
+      "Cinderella Castle": "A building at the theme parks"
+    }
+  },
+  {
+    "lead": "Which country…",
+    "ask": "…has a red maple leaf on its flag?",
+    "correct": "Canada",
+    "possible": [
+      "Lebanon",
+      "Japan",
+      "Brazil"
+    ],
+    "impossible": {
+      "Quebec": "A Canadian province",
+      "Toronto": "A city",
+      "Niagara Falls": "A waterfall",
+      "Rocky Mountains": "A mountain range",
+      "Alaska": "A US state"
+    }
+  },
+  {
+    "lead": "Which Hogwarts house…",
+    "ask": "…has a badger as its emblem?",
+    "correct": "Hufflepuff",
+    "possible": [
+      "Gryffindor",
+      "Slytherin",
+      "Ravenclaw"
+    ],
+    "impossible": {
+      "Hogsmeade": "A village",
+      "Azkaban": "A prison",
+      "Quidditch": "A sport",
+      "Dumbledore": "The headmaster",
+      "Diagon Alley": "A shopping street"
+    }
+  },
+  {
+    "lead": "Which streaming service…",
+    "ask": "…made the original series Stranger Things?",
+    "correct": "Netflix",
+    "possible": [
+      "Disney+",
+      "Amazon Prime Video",
+      "Apple TV+"
+    ],
+    "impossible": {
+      "Binge-watching": "A habit, not a service",
+      "Chromecast": "A device for casting to a TV",
+      "Smart TV": "A television",
+      "Subscription": "A way of paying",
+      "Remote control": "A gadget"
+    }
+  },
+  {
+    "lead": "Which Greek god…",
+    "ask": "…is the king of the gods?",
+    "correct": "Zeus",
+    "possible": [
+      "Poseidon",
+      "Hades",
+      "Apollo"
+    ],
+    "impossible": {
+      "Mount Olympus": "Where the gods live",
+      "Hercules": "A demigod hero, not a god",
+      "Medusa": "A gorgon, not a god",
+      "Pegasus": "A winged horse",
+      "Achilles": "A mortal hero"
+    }
+  },
+  {
+    "lead": "Which Minecraft mob…",
+    "ask": "…explodes when it gets close to you?",
+    "correct": "Creeper",
+    "possible": [
+      "Zombie",
+      "Enderman",
+      "Skeleton"
+    ],
+    "impossible": {
+      "Steve": "The default player character, not a mob",
+      "Diamond": "An ore",
+      "Redstone": "A material for circuits",
+      "Crafting table": "A block for making items",
+      "The Nether": "A dimension"
+    }
+  },
+  {
+    "lead": "Which bird…",
+    "ask": "…can't fly and lives in Antarctica?",
+    "correct": "Emperor penguin",
+    "possible": [
+      "Ostrich",
+      "Kiwi",
+      "Puffin"
+    ],
+    "impossible": {
+      "Bat": "A mammal",
+      "Flying fish": "A fish",
+      "Pterodactyl": "A reptile",
+      "Butterfly": "An insect",
+      "Feather": "Part of a bird, not a bird"
+    }
+  },
+  {
+    "lead": "Which Apple product…",
+    "ask": "…is a smartwatch?",
+    "correct": "Apple Watch",
+    "possible": [
+      "iPad",
+      "MacBook",
+      "AirPods"
+    ],
+    "impossible": {
+      "Siri": "A voice assistant",
+      "iOS": "An operating system",
+      "App Store": "An online shop",
+      "Steve Jobs": "Apple's co-founder",
+      "iCloud": "An online storage service"
+    }
+  },
+  {
+    "lead": "Which Grand Slam tennis tournament…",
+    "ask": "…is played on clay courts?",
+    "correct": "French Open",
+    "possible": [
+      "Wimbledon",
+      "US Open",
+      "Australian Open"
+    ],
+    "impossible": {
+      "Davis Cup": "A team competition, not a Grand Slam",
+      "Centre Court": "A court at Wimbledon",
+      "Rafael Nadal": "A player",
+      "Tie-break": "A way of deciding a set",
+      "Ball boy": "A person who fetches balls"
+    }
+  },
+  {
+    "lead": "Which internet meme…",
+    "ask": "…shows a dog sitting calmly in a burning room?",
+    "correct": "This is fine",
+    "possible": [
+      "Distracted boyfriend",
+      "Doge",
+      "Woman yelling at a cat"
+    ],
+    "impossible": {
+      "Reddit": "A website where memes spread",
+      "Emoji": "A small picture character",
+      "Hashtag": "A tag on a post",
+      "GIF": "A file format",
+      "Upvote": "A way of rating a post"
+    }
+  },
+  {
+    "lead": "Which Pixar film…",
+    "ask": "…takes place inside a young girl's mind?",
+    "correct": "Inside Out",
+    "possible": [
+      "Up",
+      "Coco",
+      "Ratatouille"
+    ],
+    "impossible": {
+      "Woody": "A character",
+      "Buzz Lightyear": "A character",
+      "Remy": "The rat from Ratatouille",
+      "Lightning McQueen": "A character",
+      "Luxo Jr.": "The lamp in Pixar's logo"
+    }
+  },
+  {
+    "lead": "Which internet abbreviation…",
+    "ask": "…means 'laughing out loud'?",
+    "correct": "LOL",
+    "possible": [
+      "BRB",
+      "OMG",
+      "IDK"
+    ],
+    "impossible": {
+      "Emoji": "A picture, not an abbreviation",
+      "Hashtag": "A tag, not an abbreviation",
+      "Caps Lock": "A keyboard key",
+      "Meme": "A joke format",
+      "Wi-Fi": "A wireless technology"
+    }
+  },
+  {
+    "lead": "Which Formula 1 team…",
+    "ask": "…is famous for red cars and a prancing horse badge?",
+    "correct": "Ferrari",
+    "possible": [
+      "McLaren",
+      "Red Bull",
+      "Williams"
+    ],
+    "impossible": {
+      "Silverstone": "A racing circuit",
+      "Pit stop": "A stop for tyres and repairs",
+      "Lewis Hamilton": "A driver",
+      "Chequered flag": "The flag that ends a race",
+      "Monaco Grand Prix": "A race"
+    }
+  },
+  {
+    "lead": "Which famous painting…",
+    "ask": "…shows clocks melting over branches and rocks?",
+    "correct": "The Persistence of Memory",
+    "possible": [
+      "The Scream",
+      "The Starry Night",
+      "Girl with a Pearl Earring"
+    ],
+    "impossible": {
+      "The Louvre": "A museum",
+      "Salvador Dalí": "The painter, not a painting",
+      "Easel": "A stand for painting",
+      "Oil paint": "A material",
+      "Banksy": "An artist"
+    }
+  },
+  {
+    "lead": "Which video game console…",
+    "ask": "…was made by Sega?",
+    "correct": "Dreamcast",
+    "possible": [
+      "PlayStation 2",
+      "GameCube",
+      "Xbox 360"
+    ],
+    "impossible": {
+      "Sonic": "Sega's mascot, a character",
+      "Controller": "Part of a console",
+      "Cartridge": "Something games came on",
+      "Mario Kart": "A game",
+      "Steam": "An online games shop"
+    }
+  },
+  {
+    "lead": "Which famous fictional detective…",
+    "ask": "…lives at 221B Baker Street?",
+    "correct": "Sherlock Holmes",
+    "possible": [
+      "Hercule Poirot",
+      "Miss Marple",
+      "Inspector Morse"
+    ],
+    "impossible": {
+      "Scotland Yard": "The police headquarters",
+      "Magnifying glass": "A tool",
+      "Arthur Conan Doyle": "The author who created Holmes",
+      "Moriarty": "Holmes's arch-enemy, a villain",
+      "Deerstalker": "A hat"
+    }
+  },
+  {
+    "lead": "Which K-pop group…",
+    "ask": "…had a worldwide hit with 'Dynamite'?",
+    "correct": "BTS",
+    "possible": [
+      "Blackpink",
+      "Twice",
+      "Stray Kids"
+    ],
+    "impossible": {
+      "Seoul": "A city",
+      "Lightstick": "A glowing stick fans wave at concerts",
+      "Hangul": "The Korean alphabet",
+      "Gangnam Style": "A song by PSY",
+      "ARMY": "The name for BTS fans"
+    }
+  },
+  {
+    "lead": "Which sport…",
+    "ask": "…has a delivery called a 'googly'?",
+    "correct": "Cricket",
+    "possible": [
+      "Baseball",
+      "Rugby",
+      "Tennis"
+    ],
+    "impossible": {
+      "Wimbledon": "A tournament",
+      "Lord's": "A cricket ground",
+      "Wicket": "Part of the equipment",
+      "Umpire": "An official",
+      "The Ashes": "A series of matches"
     }
   }
 ]
