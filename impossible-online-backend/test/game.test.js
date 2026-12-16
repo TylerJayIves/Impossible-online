@@ -350,7 +350,7 @@ test("audience: spectators play along and back a champion, worth more the earlie
   room.settings.gridRounds = 1;
   room.join({ token: "human-token-1", name: "Ace", socketId: "s1" });
   room.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
-  room.addBot("human-token-1");
+  room.join({ token: "human-token-4", name: "Dee", socketId: "s4" }); // scripted, so the result is fixed
   room.start("human-token-1");
   await until(() => room.phase === "r1_question");
 
@@ -417,5 +417,83 @@ test("audience: players knocked out of The Final join in, and bots back a champi
   for (const b of shouldHavePicked) {
     assert.ok(b.predict.champion && b.predict.championResult, `${b.name} should have backed a champion`);
   }
+  room.destroy();
+});
+
+/** Ace wins The Final and gambles; resolves once the jackpot question is showing. */
+async function reachJackpot(room, names) {
+  room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
+  names.forEach((n, i) => room.join({ token: `human-token-${i + 1}`, name: n, socketId: `s${i}` }));
+  room.start("human-token-1");
+  const ace = room.players.get("human-token-1");
+  await until(() => {
+    if (["r1_question", "final_question"].includes(room.phase)) {
+      for (const p of room.list) {
+        if (p.answer || !room.eligibleToAnswer(p)) continue;
+        room.answer(p.token, p === ace ? room.question.correct : room.phase === "r1_question" ? wrongOf(room) : room.question.impossible);
+      }
+    } else if (room.phase === "grid_play") {
+      room.list.forEach((p) => room.gridBank(p.token));
+    } else if (room.phase === "jackpot_decision") {
+      assert.strictEqual(room.champion, ace.id);
+      room.jackpotDecision(ace.token, true);
+    }
+    return room.phase === "jackpot_question";
+  });
+  return ace;
+}
+
+test("jackpot: if the champion gambles and misses, the fastest correct answer steals the crown", async () => {
+  const room = makeRoom();
+  const ace = await reachJackpot(room, ["Ace", "Bea", "Cal", "Dee"]);
+  const [bea, cal, dee] = ["human-token-2", "human-token-3", "human-token-4"].map((t) => room.players.get(t));
+  room.join({ token: "human-token-9", name: "Eve", socketId: "s9" }); // spectator
+  assert.ok(room.answer("human-token-9", room.question.correct).error, "spectators can't steal");
+  assert.ok(room.audienceAnswer("human-token-9", room.question.correct).ok, "but can play along");
+  assert.strictEqual(room.viewFor("human-token-3").canAnswer, true, "knocked-out players can answer");
+
+  room.answer(cal.token, room.question.correct);
+  await wait(15);
+  room.answer(dee.token, room.question.correct);
+  room.answer(bea.token, room.question.impossible);
+  room.answer(ace.token, wrongOf(room));
+  await until(() => room.phase === "jackpot_reveal");
+
+  assert.strictEqual(room.reveal.stolenBy, cal.id, "Cal was faster than Dee");
+  assert.strictEqual(room.champion, cal.id);
+  assert.strictEqual(room.prize, 0);
+  assert.strictEqual(bea.dunce, true, "impossible answer earns a dunce hat");
+  assert.strictEqual(cal.dunce, false);
+  await until(() => room.phase === "game_over");
+  const standings = room.standings();
+  assert.deepStrictEqual(standings.slice(0, 2), [cal.id, ace.id], "thief first, dethroned champion second");
+  assert.strictEqual(room.viewFor("human-token-1").crownedChampion, ace.id);
+  room.destroy();
+});
+
+test("jackpot: a correct champion wins the money and keeps the crown", async () => {
+  const room = makeRoom();
+  const ace = await reachJackpot(room, ["Ace", "Bea"]);
+  room.answer("human-token-2", room.question.correct); // faster, but there's nothing to steal
+  room.answer(ace.token, room.question.correct);
+  await until(() => room.phase === "jackpot_reveal");
+  assert.strictEqual(room.reveal.jackpotWon, true);
+  assert.strictEqual(room.reveal.stolenBy, null);
+  assert.strictEqual(room.champion, ace.id);
+  assert.strictEqual(room.prize, room.settings.jackpot);
+  room.destroy();
+});
+
+test("jackpot: if nobody else gets it right, the champion keeps the crown but not the money", async () => {
+  const room = makeRoom();
+  const ace = await reachJackpot(room, ["Ace", "Bea"]);
+  room.answer("human-token-2", wrongOf(room));
+  room.answer(ace.token, room.question.impossible);
+  await until(() => room.phase === "jackpot_reveal");
+  assert.strictEqual(room.reveal.stolenBy, null);
+  assert.strictEqual(room.champion, ace.id);
+  assert.strictEqual(room.prize, 0);
+  assert.strictEqual(ace.dunce, true, "champions can be dunces too");
   room.destroy();
 });

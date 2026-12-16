@@ -46,7 +46,24 @@ function ResultBanner({ result, kind, state }) {
   };
   let text;
   if (kind === "jackpot") {
-    text = r === "correct" ? `You won ${money(state.settings.jackpot)}!` : "So close. The jackpot slips away.";
+    const rv = state.reveal;
+    const meId = state.youId;
+    const byId = (id) => state.players.find((p) => p.id === id);
+    const gambler = byId(rv.previousChampion);
+    const thief = byId(rv.stolenBy);
+    if (meId === rv.previousChampion) {
+      if (r === "correct") text = `You won ${money(state.settings.jackpot)}, and the crown is yours!`;
+      else if (thief) text = `${r === "impossible" ? "IMPOSSIBLE! " : "Wrong! "}${thief.name} stole your crown.`;
+      else text = "You lost the money, but nobody could steal your crown.";
+    } else if (meId === rv.stolenBy) {
+      text = "You stole the crown!";
+    } else if (r === "correct") {
+      text = rv.jackpotWon ? `Correct, but ${gambler?.name} got it too. No steal.` : `Correct, but ${thief?.name} was faster.`;
+    } else if (r === "impossible") text = "IMPOSSIBLE! Enjoy your dunce hat.";
+    else if (r === "wrong") text = "Wrong answer. No steal for you.";
+    else text = "Too slow! No answer.";
+    const stealStyle = meId === rv.stolenBy || (meId === rv.previousChampion && rv.jackpotWon) ? "bg-neon-gold/20 text-neon-gold" : null;
+    return <div className={`mt-5 rounded-2xl px-4 py-3 text-center text-lg font-bold animate-pop ${stealStyle || styles[r]}`}>{text}</div>;
   } else if (kind === "final" && r !== "correct" && state.reveal.spared) {
     text = "That would have knocked out everyone left, so nobody goes!";
   } else if (kind === "final" && r === "impossible") {
@@ -117,9 +134,15 @@ export default function QuestionStage({ state, game, me }) {
   };
 
   const selected = myAnswer || pending;
-  const champion = players.find((p) => p.id === state.champion);
+  // On the jackpot, `champion` is whoever gambled (the crown may change hands at the reveal).
+  const champion = players.find((p) => p.id === (kind === "jackpot" && reveal?.previousChampion ? reveal.previousChampion : state.champion));
+  const isGambler = me?.id === champion?.id;
   const eligible = players.filter((p) =>
-    kind === "r1" ? p.status === "playing" && !p.frozen : kind === "final" ? p.status === "playing" : p.id === state.champion
+    kind === "r1"
+      ? p.status === "playing" && !p.frozen
+      : kind === "final"
+      ? p.status === "playing"
+      : p.id === champion?.id || p.status === "out"
   );
   const answeredCount = eligible.filter((p) => p.answered).length;
   const myResult = isReveal && me ? reveal?.results?.[me.id] : null;
@@ -142,7 +165,9 @@ export default function QuestionStage({ state, game, me }) {
     ) : (
       <>
         <span className="text-neon-gold">The Jackpot Question</span>
-        <span className="text-white/50">for {money(state.settings.jackpot)}</span>
+        <span className="text-white/50">
+          {isGambler || playingAlong ? `for ${money(state.settings.jackpot)}` : "Steal the crown"}
+        </span>
       </>
     );
 
@@ -154,7 +179,15 @@ export default function QuestionStage({ state, game, me }) {
         : `You're in the audience: play along for +50 audience points (an impossible answer costs 50).${
             kind === "jackpot" ? ` ${champion?.name} is going for the jackpot!` : ""
           }`;
-    } else if (kind === "jackpot" && me?.id !== state.champion) status = `${champion?.name} is going for the jackpot…`;
+    } else if (kind === "jackpot" && !isGambler) {
+      status = selected
+        ? `Locked in! If ${champion?.name} gets it wrong, the fastest correct answer steals the crown…`
+        : `Steal chance! ${champion?.name} is going for the jackpot. If they get it wrong, the fastest correct answer takes the crown.`;
+    } else if (kind === "jackpot" && isGambler) {
+      status = selected
+        ? "Locked in. Everyone else is trying to steal your crown…"
+        : "Get it right for the jackpot. Get it wrong and anyone who answers correctly could steal your crown!";
+    }
     else if (kind === "r1" && me?.frozen) status = "You're FROZEN for this question after picking an impossible answer.";
     else if (selected) status = `Locked in! Waiting for the others… (${answeredCount}/${eligible.length})`;
   }
@@ -231,12 +264,16 @@ export default function QuestionStage({ state, game, me }) {
       {error && <p className="mt-3 text-center text-neon-red">{error}</p>}
       {isReveal && <ResultBanner result={myResult} kind={kind} state={state} />}
       {isReveal && playingAlong && <AudienceResult result={reveal?.audience?.[me?.id]} />}
-      {isReveal && kind === "jackpot" && me?.id !== state.champion && (
+      {isReveal && kind === "jackpot" && !isGambler && reveal?.stolenBy !== me?.id && (
         <div className="mt-5 text-center font-display text-2xl animate-pop">
           {reveal?.jackpotWon ? (
-            <span className="text-neon-gold">{champion?.name} wins {money(state.settings.jackpot)}!</span>
+            <span className="text-neon-gold">
+              {champion?.name} wins {money(state.settings.jackpot)}!
+            </span>
+          ) : reveal?.stolenBy ? (
+            <span className="text-neon-pink">{players.find((p) => p.id === reveal.stolenBy)?.name} steals the crown!</span>
           ) : (
-            <span className="text-neon-pink">{champion?.name} lost it all!</span>
+            <span className="text-neon-pink">{champion?.name} lost the money, but keeps the crown</span>
           )}
         </div>
       )}

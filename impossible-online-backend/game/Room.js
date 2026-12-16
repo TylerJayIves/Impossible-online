@@ -22,8 +22,11 @@ const crypto = require("crypto");
  *              from the standings (3, 2 or 1). A wrong answer or no answer
  *              costs a life; an impossible answer knocks you out instantly.
  *              Last one standing is the champion.
- *   → Jackpot  The champion takes the pot or risks it all on one hard
- *              question for the jackpot.
+ *   → Jackpot  The champion takes the pot (and keeps the crown) or gambles
+ *              on one hard question for the jackpot. Everyone else in the
+ *              game answers it too: if the champion gets it wrong, the
+ *              fastest correct answer steals the crown. Picking the
+ *              impossible answer earns a dunce hat.
  *   → game_over
  */
 
@@ -142,6 +145,7 @@ class Room {
     this.grid = null;
     this.pot = 0;
     this.champion = null;
+    this.crownedChampion = null; // who won The Final (the crown can be stolen afterwards)
     this.prize = null;
     this.jackpotChoice = null;
     this.r1Index = 0;
@@ -168,6 +172,7 @@ class Room {
       answer: null,
       lives: 0, // set when The Final starts
       outAt: null, // Final question number you were knocked out on (for the standings)
+      dunce: false, // picked the impossible answer on the jackpot question
       grid: null,
       stats: { correct: 0, wrong: 0, impossible: 0, gridFound: 0, busts: 0, fastestMs: null },
       predict: {
@@ -566,11 +571,16 @@ class Room {
   }
 
   eligibleToAnswer(p) {
+    if (this.phase === "jackpot_question") return this.eligibleForJackpot(p);
     if (!p || p.status !== "playing") return false;
     if (this.phase === "r1_question") return !p.frozen;
     if (this.phase === "final_question") return true;
-    if (this.phase === "jackpot_question") return this.champion === p.id;
     return false;
+  }
+
+  /** On the jackpot question, the champion plays for the money and everyone else (not spectators) for the crown. */
+  eligibleForJackpot(p) {
+    return !!p && this.phase === "jackpot_question" && (p.id === this.champion || p.status === "out");
   }
 
   answer(token, choice) {
@@ -639,7 +649,9 @@ class Room {
   // ───────────────────────────── Audience predictions ─────────────────────────────
 
   isAudience(p) {
-    return !!p && (p.status === "out" || p.status === "spectator") && this.phase !== "lobby" && this.phase !== "game_over";
+    if (!p || this.phase === "lobby" || this.phase === "game_over") return false;
+    if (p.status === "out") return !this.eligibleForJackpot(p); // stealing is the real game, not a prediction
+    return p.status === "spectator";
   }
 
   awardPrediction(p, points) {
@@ -1117,6 +1129,7 @@ class Room {
 
   crownChampion(champion) {
     this.champion = champion.id;
+    this.crownedChampion = champion.id;
     for (const p of this.playing()) {
       if (p.id !== champion.id) {
         p.status = "out";
@@ -1149,7 +1162,8 @@ class Room {
     const champion = this.byId(this.champion);
     if (!champion || !champion.isBot) return;
     this.botTimeout(() => {
-      const gamble = this.pot < 1000 || Math.random() < 0.5;
+      // The crown is at stake now: bots gamble more when the pot is small.
+      const gamble = Math.random() < (this.pot < 1000 ? 0.75 : 0.35);
       this.jackpotDecision(champion.token, gamble);
     }, rand(2500, 5000) * this.timingScale);
   }
@@ -1175,7 +1189,8 @@ class Room {
       this.gameOver();
       return { ok: true };
     }
-    this.addFeed(`${p.name} risks it all for £${this.settings.jackpot.toLocaleString("en-GB")}!`, "info");
+    this.addFeed(`${p.name} gambles for £${this.settings.jackpot.toLocaleString("en-GB")}, with the crown on the line!`, "info");
+    this.addFeed("Everyone else: answer right and fast to steal the crown!", "info");
     this.presentQuestion(this.bank.drawQualifier(this.usedQuestions, { hard: true }));
     this.setPhase("jackpot_question", this.paced("jackpotAnswer"), this.revealJackpot);
     this.scheduleBotAnswers(this.paced("jackpotAnswer"), { hard: true });
@@ -1184,22 +1199,51 @@ class Room {
 
   revealJackpot() {
     const champ = this.byId(this.champion);
-    const result = this.classify(champ?.answer?.choice);
-    this.prize = result === "correct" ? this.settings.jackpot : 0;
+    const results = {};
+    const answerers = this.list.filter((p) => p.id === this.champion || p.status === "out");
+    for (const p of answerers) {
+      const result = this.classify(p.answer?.choice);
+      if (result === "impossible") {
+        p.dunce = true;
+        p.stats.impossible++;
+      } else if (result === "wrong") p.stats.wrong++;
+      else if (result === "correct") p.stats.correct++;
+      results[p.id] = { choice: p.answer?.choice || null, result, delta: 0, ms: p.answer?.ms ?? null };
+    }
+    const champResult = champ ? results[champ.id]?.result || "timeout" : "timeout";
+    const jackpotWon = champResult === "correct";
+    this.prize = jackpotWon ? this.settings.jackpot : 0;
+
+    // Champion got it wrong: the fastest correct answer in the room steals the crown.
+    let stolenBy = null;
+    if (!jackpotWon) {
+      const thieves = answerers
+        .filter((p) => p.id !== this.champion && results[p.id].result === "correct")
+        .sort((a, b) => a.answer.ms - b.answer.ms);
+      stolenBy = thieves[0] || null;
+    }
+    const dunces = answerers.filter((p) => results[p.id].result === "impossible");
+
     this.reveal = {
       correct: this.question.correct,
       impossible: this.question.impossible,
       why: this.question.why,
-      results: champ ? { [champ.id]: { choice: champ.answer?.choice || null, result, delta: 0 } } : {},
+      results,
       audience: this.scoreAudienceAnswers(),
-      jackpotWon: result === "correct",
+      jackpotWon,
+      stolenBy: stolenBy ? stolenBy.id : null,
+      previousChampion: champ ? champ.id : null,
     };
-    this.addFeed(
-      result === "correct"
-        ? `${champ.name} WINS THE JACKPOT! £${this.settings.jackpot.toLocaleString("en-GB")}!`
-        : `${champ?.name || "The champion"} lost it all…`,
-      result === "correct" ? "good" : "bad"
-    );
+
+    if (jackpotWon) {
+      this.addFeed(`${champ.name} WINS THE JACKPOT! £${this.settings.jackpot.toLocaleString("en-GB")}!`, "good");
+    } else if (stolenBy) {
+      this.addFeed(`${champ?.name || "The champion"} got it wrong, and ${stolenBy.name} STEALS THE CROWN!`, "bad");
+      this.champion = stolenBy.id;
+    } else {
+      this.addFeed(`${champ?.name || "The champion"} lost the money, but nobody could steal the crown.`, "bad");
+    }
+    if (dunces.length) this.addFeed(`Dunce hat for ${dunces.map((p) => p.name).join(", ")}`, "bad");
     this.setPhase("jackpot_reveal", this.paced("jackpotReveal"), this.gameOver);
   }
 
@@ -1210,8 +1254,9 @@ class Room {
   }
 
   standings() {
-    // Champion first, then whoever lasted longest in The Final, then score.
-    const order = (p) => (p.id === this.champion ? Infinity : p.outAt ?? (p.status === "out" ? 0 : Infinity));
+    // Champion first, then the Final winner if their crown was stolen, then whoever lasted longest, then score.
+    const order = (p) =>
+      p.id === this.champion ? Infinity : p.id === this.crownedChampion ? Number.MAX_SAFE_INTEGER : p.outAt ?? (p.status === "out" ? 0 : -1);
     return [...this.list]
       .filter((p) => p.status !== "spectator")
       .sort((a, b) => order(b) - order(a) || b.score - a.score)
@@ -1235,6 +1280,7 @@ class Room {
       freezeNext: p.freezeNext,
       answered: inQuestion ? !!p.answer : this.phase === "grid_ask" ? !!p.grid && p.grid.answer !== null : false,
       lives: p.lives,
+      dunce: p.dunce,
       grid: p.grid ? { status: p.grid.status, found: p.grid.found, picks: p.grid.picks.length } : null,
       stats: p.stats,
       audience: this.isAudience(p),
@@ -1307,6 +1353,7 @@ class Room {
       grid,
       summary: this.summary,
       champion: this.champion,
+      crownedChampion: this.crownedChampion,
       prize: this.prize,
       jackpotChoice: this.jackpotChoice,
       standings: this.phase === "game_over" ? this.standings() : null,

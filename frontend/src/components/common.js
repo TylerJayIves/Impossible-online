@@ -63,16 +63,32 @@ export function Logo({ size = "lg" }) {
   );
 }
 
+/** A little dunce hat, earned by picking the impossible answer on the jackpot question. */
+function DunceHat({ size }) {
+  const dims = size === "lg" ? "h-8 w-8 -top-5 -left-2" : size === "sm" ? "h-5 w-5 -top-3 -left-1.5" : "h-6 w-6 -top-4 -left-1.5";
+  return (
+    <svg viewBox="0 0 24 24" className={`pointer-events-none absolute -rotate-[18deg] ${dims}`} aria-label="Dunce hat" role="img">
+      <path d="M12 1 L21 21 Q12 24 3 21 Z" fill="#f5f0e1" stroke="#1a1440" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M5.2 16.5 Q12 18.8 18.8 16.5" fill="none" stroke="#ff2e88" strokeWidth="1.6" />
+      <text x="12" y="14.5" textAnchor="middle" fontSize="6.5" fontWeight="800" fontFamily="Rubik, sans-serif" fill="#1a1440">
+        D
+      </text>
+    </svg>
+  );
+}
+
 export function Avatar({ player, size = "md", ring = false }) {
   const s = size === "lg" ? "h-14 w-14 text-3xl" : size === "sm" ? "h-7 w-7 text-base" : "h-10 w-10 text-xl";
   return (
-    <span
-      title={player?.name}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-white/10 ${s} ${
-        ring ? "ring-2 ring-neon-gold" : ""
-      } ${player && !player.connected ? "opacity-40 grayscale" : ""}`}
-    >
-      {player?.avatar || "?"}
+    <span className="relative inline-flex shrink-0" title={player?.dunce ? `${player?.name} (dunce)` : player?.name}>
+      <span
+        className={`inline-flex items-center justify-center rounded-full bg-white/10 ${s} ${ring ? "ring-2 ring-neon-gold" : ""} ${
+          player && !player.connected ? "opacity-40 grayscale" : ""
+        }`}
+      >
+        {player?.avatar || "?"}
+      </span>
+      {player?.dunce && <DunceHat size={size} />}
     </span>
   );
 }
@@ -240,10 +256,16 @@ export function HowToPlay({ onClose }) {
         </p>
       </Section>
       <div className="rounded-2xl border border-neon-gold/40 bg-neon-gold/10 p-4">
-        <div className="mb-1 font-display text-lg text-neon-gold">The Jackpot</div>
-        <p className="text-white/80">
-          The champion can walk away with the prize pot, or risk it all on one hard question for the jackpot.
-        </p>
+        <div className="mb-1 font-display text-lg text-neon-gold">The Jackpot: crown on the line</div>
+        <div className="space-y-1 text-white/80">
+          <p>
+            The champion can <b>take the prize pot</b> and keep the crown, or <b>gamble</b> on one hard question for the jackpot.
+          </p>
+          <p>
+            Everyone else answers it too. If the champion gets it wrong, the <b>fastest correct answer steals the crown</b>.
+          </p>
+          <p>Pick the impossible answer and you earn a dunce hat.</p>
+        </div>
       </div>
       <div className="mt-5 rounded-2xl border border-neon-cyan/40 bg-neon-cyan/10 p-4">
         <div className="mb-1 font-display text-lg text-neon-cyan">Knocked out? Join the audience</div>

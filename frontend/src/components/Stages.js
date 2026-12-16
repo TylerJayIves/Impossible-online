@@ -128,19 +128,26 @@ export function JackpotDecision({ state, game, me }) {
       </p>
       <div className="my-2 font-display text-6xl text-white">{money(state.pot)}</div>
       <p className="text-lg text-white/80">
-        …or risk it ALL on one hard question for <b className="text-neon-gold">{money(state.settings.jackpot)}</b>.
+        …or gamble on one hard question for <b className="text-neon-gold">{money(state.settings.jackpot)}</b>.
+      </p>
+      <p className="mx-auto mt-3 max-w-lg rounded-2xl bg-neon-pink/10 px-4 py-3 text-white/85">
+        <b className="text-neon-pink">The crown is on the line.</b> Everyone else answers the jackpot question too. If{" "}
+        {isChamp ? "you get" : `${champ?.name} gets`} it wrong, the fastest correct answer steals the crown.
       </p>
       {isChamp ? (
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
           <button className="btn-secondary py-5 text-xl" disabled={busy} onClick={() => decide(false)}>
-            Take {money(state.pot)}
+            Take {money(state.pot)} and keep the crown
           </button>
           <button className="btn-gold py-5 text-xl animate-glow" disabled={busy} onClick={() => decide(true)}>
             Go for {money(state.settings.jackpot)}
           </button>
         </div>
       ) : (
-        <p className="mt-8 animate-pulse text-xl font-bold text-white/70">Waiting for {champ?.name} to decide…</p>
+        <p className="mt-8 animate-pulse text-xl font-bold text-white/70">
+          Waiting for {champ?.name} to decide…
+          {me?.status === "out" && <span className="mt-1 block text-base font-medium text-neon-cyan">If they gamble, get ready to steal!</span>}
+        </p>
       )}
       <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} tick={isChamp} />
       {isChamp && <p className="mt-2 text-sm text-white/50">If time runs out you keep the pot.</p>}
@@ -167,10 +174,12 @@ export function GameOver({ state, game, me }) {
         </div>
         <h2 className="font-display text-4xl text-neon-gold title-glow sm:text-6xl">{champ?.name}</h2>
         <p className="mt-3 text-xl">
-          {state.jackpotChoice === "gamble"
+          {state.crownedChampion && state.crownedChampion !== state.champion
+            ? `Stole the crown from ${byId(state.crownedChampion)?.name} on the jackpot question!`
+            : state.jackpotChoice === "gamble"
             ? state.prize > 0
               ? `Won the jackpot: ${money(state.prize)}!`
-              : "Gambled the pot and lost it all!"
+              : "Gambled the pot and lost the money, but kept the crown"
             : `Walked away with ${money(state.prize)}`}
         </p>
         {byId(state.bestPredictor) && (
@@ -215,7 +224,7 @@ export function GameOver({ state, game, me }) {
 
 export function Scoreboard({ state, me }) {
   const showAnswered = ["r1_question", "final_question", "jackpot_question", "grid_ask"].includes(state.phase);
-  const rank = (p) => (p.status === "playing" ? 2 : p.status === "out" ? 1 : 0);
+  const rank = (p) => (p.id === state.champion ? 3 : p.status === "playing" ? 2 : p.status === "out" ? 1 : 0);
   const list = [...state.players].sort((a, b) => rank(b) - rank(a) || b.score - a.score);
   return (
     <aside className="panel p-4">
@@ -232,7 +241,7 @@ export function Scoreboard({ state, me }) {
           <li
             key={p.id}
             className={`flex items-center gap-2 rounded-xl px-2 py-1.5 transition ${p.id === me?.id ? "bg-neon-cyan/10 ring-1 ring-neon-cyan/40" : "bg-white/5"} ${
-              p.status !== "playing" ? "opacity-50" : ""
+              p.status !== "playing" && p.id !== state.champion ? "opacity-50" : ""
             }`}
           >
             <Avatar player={p} size="sm" ring={p.id === state.champion} />
@@ -252,7 +261,7 @@ export function Scoreboard({ state, me }) {
               </Tag>
             )}
             {p.status === "playing" && state.phase.startsWith("final_") && <Lives count={p.lives} size="sm" />}
-            {p.status === "out" && <span className="text-[10px] font-bold uppercase text-neon-pink">Out</span>}
+            {p.status === "out" && p.id !== state.champion && <span className="text-[10px] font-bold uppercase text-neon-pink">Out</span>}
             {p.status === "spectator" && <span className="text-[10px] font-bold uppercase text-white/50">Audience</span>}
             {!p.connected && <Tag title="Disconnected">Offline</Tag>}
             <span className="w-12 text-right font-display text-sm tabular-nums">{p.score}</span>
