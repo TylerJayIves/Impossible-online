@@ -50,7 +50,7 @@ export function Tag({ children, tone = "muted", title }) {
   );
 }
 
-export const money = (n) => `£${Number(n || 0).toLocaleString("en-GB")}`;
+export { money } from "../lib/format";
 
 export function Logo({ size = "lg" }) {
   const cls = size === "lg" ? "text-5xl sm:text-7xl" : "text-xl sm:text-2xl";

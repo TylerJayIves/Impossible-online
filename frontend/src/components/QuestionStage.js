@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { sfx } from "../lib/sound";
 import { Avatar, Lives, Stamp, Timer, money } from "./common";
+import { TONE_STYLES, resultMessage } from "../lib/resultMessages";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -36,48 +37,14 @@ function FinalField({ state, me }) {
 
 function ResultBanner({ result, kind, state }) {
   if (!result) return null;
-  const { result: r, delta } = result;
-  const styles = {
-    correct: "bg-neon-lime/15 text-neon-lime",
-    impossible: "bg-neon-pink/20 text-neon-pink animate-shake",
-    wrong: "bg-white/10 text-white/80",
-    timeout: "bg-white/10 text-white/70",
-    frozen: "bg-neon-cyan/10 text-neon-cyan",
-  };
-  let text;
-  if (kind === "jackpot") {
-    const rv = state.reveal;
-    const meId = state.youId;
-    const byId = (id) => state.players.find((p) => p.id === id);
-    const gambler = byId(rv.previousChampion);
-    const thief = byId(rv.stolenBy);
-    if (meId === rv.previousChampion) {
-      if (r === "correct") text = `You won ${money(state.settings.jackpot)}, and the crown is yours!`;
-      else if (thief) text = `${r === "impossible" ? "IMPOSSIBLE! " : "Wrong! "}${thief.name} stole your crown.`;
-      else text = "You lost the money, but nobody could steal your crown.";
-    } else if (meId === rv.stolenBy) {
-      text = "You stole the crown!";
-    } else if (r === "correct") {
-      text = rv.jackpotWon ? `Correct, but ${gambler?.name} got it too. No steal.` : `Correct, but ${thief?.name} was faster.`;
-    } else if (r === "impossible") text = "IMPOSSIBLE! Enjoy your dunce hat.";
-    else if (r === "wrong") text = "Wrong answer. No steal for you.";
-    else text = "Too slow! No answer.";
-    const stealStyle = meId === rv.stolenBy || (meId === rv.previousChampion && rv.jackpotWon) ? "bg-neon-gold/20 text-neon-gold" : null;
-    return <div className={`mt-5 rounded-2xl px-4 py-3 text-center text-lg font-bold animate-pop ${stealStyle || styles[r]}`}>{text}</div>;
-  } else if (kind === "final" && r !== "correct" && state.reveal.spared) {
-    text = "That would have knocked out everyone left, so nobody goes!";
-  } else if (kind === "final" && r === "impossible") {
-    text = "IMPOSSIBLE! You're out of The Final.";
-  } else if (kind === "final" && (r === "wrong" || r === "timeout")) {
-    const lead = r === "wrong" ? "Wrong answer" : "Too slow";
-    text = result.out ? `${lead}, and that was your last life. You're out!` : `${lead}: you lose a life (${result.lives} left).`;
-  } else if (r === "correct") text = `Correct! +${delta}`;
-  else if (r === "impossible") {
-    text = state.reveal.spared ? "Everyone went impossible! −100, but nobody is frozen." : "IMPOSSIBLE! −100 and frozen for the next question.";
-  } else if (r === "wrong") text = "Wrong answer, no points.";
-  else if (r === "timeout") text = "Too slow! No answer.";
-  else if (r === "frozen") text = "You were frozen for this one.";
-  return <div className={`mt-5 rounded-2xl px-4 py-3 text-center text-lg font-bold animate-pop ${styles[r]}`}>{text}</div>;
+  const { text, tone } = resultMessage(kind, {
+    result,
+    reveal: state.reveal,
+    settings: state.settings,
+    players: state.players,
+    youId: state.youId,
+  });
+  return <div className={`mt-5 rounded-2xl px-4 py-3 text-center text-lg font-bold animate-pop ${TONE_STYLES[tone]}`}>{text}</div>;
 }
 
 function AudienceResult({ result }) {
