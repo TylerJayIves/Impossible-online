@@ -10,17 +10,23 @@ const crypto = require("crypto");
  *   lobby
  *   → Round 1  "Qualifier": everyone answers; 3 options per question: one
  *              right, one wrong, one IMPOSSIBLE. Impossible = -100 and frozen
- *              out of the next question. Lowest scorers are eliminated.
+ *              out of the next question. Nobody is knocked out.
  *   → Round 2  "The Grid": a two-part question over 9 tiles. Part one shows
  *              only the first half ("Which chess term…"): find the 5
  *              impossible tiles one by one, £100 each to the prize pot. Pick
  *              a possible one and you bust, losing that grid's haul. Bank any
  *              time. Part two reveals the second half ("…means attacking two
  *              pieces at once?"): pick the one correct tile for a bonus.
- *   → Round 3  "The Final": top two go head-to-head. First to 3 correct
- *              wins. Pick the impossible answer and you're out instantly.
- *   → Jackpot  The champion takes the pot or risks it all on one hard
- *              question for the jackpot.
+ *              Everyone plays every grid; nobody is knocked out.
+ *   → Round 3  "The Final": a survival round for everyone. Lives come
+ *              from the standings (3, 2 or 1). A wrong answer or no answer
+ *              costs a life; an impossible answer knocks you out instantly.
+ *              Last one standing is the champion.
+ *   → Jackpot  The champion takes the pot (and keeps the crown) or gambles
+ *              on one hard question for the jackpot. Everyone else in the
+ *              game answers it too: if the champion gets it wrong, the
+ *              fastest correct answer steals the crown. Picking the
+ *              impossible answer earns a dunce hat.
  *   → game_over
  */
 
@@ -60,8 +66,9 @@ const BASE_TIMINGS = {
 };
 
 const MAX_PLAYERS = 12;
-const FINAL_TARGET = 3;
-const FINAL_MAX_QUESTIONS = 12;
+const FINAL_MAX_QUESTIONS = 15; // after this, the highest score still standing wins
+const FINAL_CORRECT_POINTS = 100;
+const MAX_LIVES = 3;
 const GRID_TILE_POINTS = 100;
 const GRID_TILE_PRIZE = 100;
 const PERFECT_GRID_BONUS = 250;
@@ -71,7 +78,7 @@ const GRID_ANSWER_PRIZE = 200;
 // Audience predictions (players who are knocked out, plus spectators).
 // These points have their own leaderboard and never affect the real game.
 const AUDIENCE = {
-  champion: 300, // backed the eventual champion (picks lock when The Final starts)
+  championPerRival: 100, // backed the champion: 100 for every rival still in the game when you picked
   playAlong: 50, // answered a question correctly while watching
   playAlongImpossible: -50,
   gridCall: 100, // called who finds the most impossible tiles in a grid
@@ -138,13 +145,14 @@ class Room {
     this.grid = null;
     this.pot = 0;
     this.champion = null;
+    this.crownedChampion = null; // who won The Final (the crown can be stolen afterwards)
     this.prize = null;
     this.jackpotChoice = null;
     this.r1Index = 0;
     this.gridIndex = 0;
     this.finalIndex = 0;
+    this.finalStartCount = 0;
     this.feed = [];
-    this.championPicksLocked = false;
     this.earlyScheduled = false;
     this.paused = false;
     this.pausedRemaining = null;
@@ -162,13 +170,16 @@ class Room {
       frozen: false,
       freezeNext: false,
       answer: null,
-      finalPoints: 0,
+      lives: 0, // set when The Final starts
+      outAt: null, // Final question number you were knocked out on (for the standings)
+      dunce: false, // picked the impossible answer on the jackpot question
       grid: null,
       stats: { correct: 0, wrong: 0, impossible: 0, gridFound: 0, busts: 0, fastestMs: null },
       predict: {
         points: 0,
         hits: 0,
         champion: null, // player id
+        championValue: 0, // points it's worth, fixed when the pick is made
         championResult: null, // "won" | "lost"
         answer: null, // { choice, result, delta } for the current question
         gridCall: null, // player id for the current grid
@@ -560,11 +571,16 @@ class Room {
   }
 
   eligibleToAnswer(p) {
+    if (this.phase === "jackpot_question") return this.eligibleForJackpot(p);
     if (!p || p.status !== "playing") return false;
     if (this.phase === "r1_question") return !p.frozen;
     if (this.phase === "final_question") return true;
-    if (this.phase === "jackpot_question") return this.champion === p.id;
     return false;
+  }
+
+  /** On the jackpot question, the champion plays for the money and everyone else (not spectators) for the crown. */
+  eligibleForJackpot(p) {
+    return !!p && this.phase === "jackpot_question" && (p.id === this.champion || p.status === "out");
   }
 
   answer(token, choice) {
@@ -633,7 +649,9 @@ class Room {
   // ───────────────────────────── Audience predictions ─────────────────────────────
 
   isAudience(p) {
-    return !!p && (p.status === "out" || p.status === "spectator") && this.phase !== "lobby" && this.phase !== "game_over";
+    if (!p || this.phase === "lobby" || this.phase === "game_over") return false;
+    if (p.status === "out") return !this.eligibleForJackpot(p); // stealing is the real game, not a prediction
+    return p.status === "spectator";
   }
 
   awardPrediction(p, points) {
@@ -642,7 +660,12 @@ class Room {
   }
 
   canPickChampion(p) {
-    return this.isAudience(p) && !this.championPicksLocked && this.playing().length > 1;
+    return this.isAudience(p) && !this.champion && this.playing().length > 1;
+  }
+
+  /** A champion pick is worth more the more rivals are still in the game. */
+  championPickValue() {
+    return AUDIENCE.championPerRival * Math.max(1, this.playing().length - 1);
   }
 
   /** Back a contestant to win the whole game. Can be changed until The Final starts. */
@@ -651,7 +674,10 @@ class Room {
     if (!this.canPickChampion(p)) return { error: "Champion picks are closed." };
     const target = this.byId(playerId);
     if (!target || target.status !== "playing") return { error: "Pick someone who's still in the game." };
-    p.predict.champion = target.id;
+    if (p.predict.champion !== target.id) {
+      p.predict.champion = target.id;
+      p.predict.championValue = this.championPickValue();
+    }
     this.changed();
     return { ok: true };
   }
@@ -711,6 +737,7 @@ class Room {
     for (const bot of this.list.filter((p) => p.isBot && this.isAudience(p) && !p.predict.champion)) {
       const pick = Math.random() < 0.6 ? contenders[0] : contenders[Math.floor(Math.random() * contenders.length)];
       bot.predict.champion = pick.id;
+      bot.predict.championValue = this.championPickValue();
     }
   }
 
@@ -775,16 +802,9 @@ class Room {
     this.setPhase("r1_reveal", this.paced("reveal"), this.nextQualifier);
   }
 
+  /** Everyone carries on to The Grid; the summary is just the standings so far. */
   qualifierSummary() {
     const ranked = this.rank(this.playing());
-    const n = ranked.length;
-    const keep = n <= 2 ? n : Math.min(4, n - 1);
-    const advanced = ranked.slice(0, keep);
-    const eliminated = ranked.slice(keep);
-    eliminated.forEach((p) => {
-      p.status = "out";
-      p.outRound = 1;
-    });
     for (const p of this.list) {
       p.frozen = false;
       p.freezeNext = false;
@@ -793,15 +813,11 @@ class Room {
     this.reveal = null;
     this.summary = {
       title: "Qualifier complete",
-      advanced: advanced.map((p) => p.id),
-      eliminated: eliminated.map((p) => p.id),
+      ranking: ranked.map((p) => p.id),
+      lives: this.livesFor(ranked),
       next: "The Grid",
     };
-    if (eliminated.length) {
-      this.addFeed(`${eliminated.map((p) => p.name).join(", ")} didn't make it to The Grid`, "bad");
-      this.addFeed("Knocked out? You're in the audience now: pick a champion and play along!", "info");
-    }
-    this.botsPickChampion();
+    this.addFeed("Nobody goes home yet! Your score decides your lives in The Final.", "info");
     this.setPhase("r1_summary", this.paced("summary"), this.startGrid);
   }
 
@@ -986,88 +1002,112 @@ class Room {
     this.grid = null;
     this.reveal = null;
     const ranked = this.rank(this.playing());
-    const finalists = ranked.slice(0, 2);
-    const eliminated = ranked.slice(2);
-    eliminated.forEach((p) => {
-      p.status = "out";
-      p.outRound = 2;
-    });
     this.summary = {
       title: "The Grid is complete",
-      advanced: finalists.map((p) => p.id),
-      eliminated: eliminated.map((p) => p.id),
+      ranking: ranked.map((p) => p.id),
+      lives: this.livesFor(ranked),
       next: "The Final",
     };
-    if (eliminated.length) this.addFeed(`${eliminated.map((p) => p.name).join(", ")} fell at The Grid`, "bad");
-    this.botsPickChampion();
     this.setPhase("grid_summary", this.paced("summary"), this.startFinal);
   }
 
   // ───────────────────────────── Round 3: The Final ─────────────────────────────
 
+  /**
+   * Lives for The Final, by the standings: top third 3, middle third 2,
+   * bottom third 1. With 2 players that's 3 and 2.
+   */
+  livesFor(ranked) {
+    const n = ranked.length;
+    const top = Math.ceil(n / 3);
+    const middle = Math.ceil((n - top) / 2);
+    const lives = {};
+    ranked.forEach((p, i) => {
+      lives[p.id] = i < top ? MAX_LIVES : i < top + middle ? MAX_LIVES - 1 : MAX_LIVES - 2;
+    });
+    return lives;
+  }
+
   startFinal() {
+    const ranked = this.rank(this.playing());
+    const lives = this.livesFor(ranked);
+    for (const p of ranked) {
+      p.lives = lives[p.id];
+      p.outAt = null;
+    }
+    this.finalStartCount = ranked.length;
     this.summary = null;
-    for (const p of this.playing()) p.finalPoints = 0;
     this.finalIndex = 0;
     this.setPhase("final_intro", this.paced("intro"), this.nextFinalQuestion);
   }
 
   nextFinalQuestion() {
-    if (!this.championPicksLocked) {
-      this.championPicksLocked = true;
-      if (this.list.some((p) => p.predict.champion)) this.addFeed("Audience champion picks are locked in!", "info");
-    }
     this.finalIndex++;
-    this.presentQuestion(this.bank.drawQualifier(this.usedQuestions));
+    // Questions get harder as the field thins out (or the Final drags on).
+    const left = this.playing().length;
+    const hard = this.finalIndex > 6 || left <= Math.max(2, Math.ceil(this.finalStartCount / 3));
+    this.presentQuestion(this.bank.drawQualifier(this.usedQuestions, { hard }));
     this.setPhase("final_question", this.paced("finalAnswer"), this.revealFinal);
     this.scheduleBotAnswers(this.paced("finalAnswer"));
     this.checkAllDone();
   }
 
   revealFinal() {
-    const finalists = this.playing();
-    const allImpossible =
-      finalists.length > 1 && finalists.every((p) => this.classify(p.answer?.choice) === "impossible");
+    const alive = this.playing();
     const results = {};
-    const eliminated = [];
-    for (const p of finalists) {
+    const outcome = new Map(); // player -> lives they would lose (Infinity = knocked out)
+
+    for (const p of alive) {
+      const result = this.classify(p.answer?.choice);
+      if (result === "correct") outcome.set(p, 0);
+      else if (result === "impossible") outcome.set(p, Infinity);
+      else outcome.set(p, 1); // wrong answer or no answer
+    }
+
+    // If this question would knock out everyone still standing, nobody goes.
+    const wouldGo = alive.filter((p) => outcome.get(p) >= p.lives);
+    const spared = alive.length > 1 && wouldGo.length === alive.length;
+
+    const knockedOut = [];
+    for (const p of alive) {
       const result = this.classify(p.answer?.choice);
       let delta = 0;
+      let livesLost = 0;
       if (result === "correct") {
-        p.finalPoints++;
+        delta = FINAL_CORRECT_POINTS;
         p.stats.correct++;
-        delta = 1;
+        p.stats.fastestMs = Math.min(p.stats.fastestMs ?? Infinity, p.answer.ms);
       } else if (result === "impossible") {
         p.stats.impossible++;
-        if (!allImpossible) eliminated.push(p);
       } else if (result === "wrong") {
         p.stats.wrong++;
       }
-      results[p.id] = { choice: p.answer?.choice || null, result, delta };
+      if (!spared && outcome.get(p) > 0) {
+        livesLost = Math.min(p.lives, outcome.get(p));
+        p.lives -= livesLost;
+        if (p.lives <= 0) knockedOut.push(p);
+      }
+      p.score += delta;
+      results[p.id] = { choice: p.answer?.choice || null, result, delta, livesLost, lives: p.lives, out: p.lives <= 0 };
     }
-    eliminated.forEach((p) => {
+
+    for (const p of knockedOut) {
       p.status = "out";
       p.outRound = 3;
-      this.addFeed(`${p.name} picked the IMPOSSIBLE answer and is out of the final!`, "bad");
-    });
-    if (allImpossible) this.addFeed("Both impossible! Everyone survives… this time.", "bad");
+      p.outAt = this.finalIndex;
+      const why = this.classify(p.answer?.choice) === "impossible" ? "picked the IMPOSSIBLE answer" : "ran out of lives";
+      this.addFeed(`${p.name} ${why} and is out!`, "bad");
+    }
+    if (spared) this.addFeed("That would have knocked out everyone left, so nobody goes!", "bad");
+    else if (knockedOut.length && this.playing().length > 1) this.addFeed(`${this.playing().length} players left standing`, "info");
+    this.botsPickChampion();
 
     const remaining = this.playing();
     let champion = null;
-    if (remaining.length === 1) {
-      champion = remaining[0];
-    } else {
-      const top = Math.max(...remaining.map((p) => p.finalPoints));
-      const leaders = remaining.filter((p) => p.finalPoints === top);
-      if (top >= FINAL_TARGET || this.finalIndex >= FINAL_MAX_QUESTIONS) {
-        if (leaders.length === 1) champion = leaders[0];
-        else if (top >= FINAL_TARGET) {
-          // Reached the target together: fastest correct answer wins.
-          champion = [...leaders].sort((a, b) => (a.answer?.ms ?? Infinity) - (b.answer?.ms ?? Infinity))[0];
-        } else if (this.finalIndex >= FINAL_MAX_QUESTIONS + 6) {
-          champion = this.rank(leaders)[0];
-        }
-      }
+    if (remaining.length === 1) champion = remaining[0];
+    else if (this.finalIndex >= FINAL_MAX_QUESTIONS) {
+      champion = this.rank(remaining)[0];
+      this.addFeed(`Time's up! ${champion.name} has the highest score still standing.`, "info");
     }
 
     this.reveal = {
@@ -1076,8 +1116,8 @@ class Room {
       why: this.question.why,
       results,
       audience: this.scoreAudienceAnswers(),
-      spared: allImpossible,
-      eliminated: eliminated.map((p) => p.id),
+      spared,
+      eliminated: knockedOut.map((p) => p.id),
       champion: champion ? champion.id : null,
     };
     this.setPhase(
@@ -1089,6 +1129,7 @@ class Room {
 
   crownChampion(champion) {
     this.champion = champion.id;
+    this.crownedChampion = champion.id;
     for (const p of this.playing()) {
       if (p.id !== champion.id) {
         p.status = "out";
@@ -1102,7 +1143,7 @@ class Room {
     for (const p of backers) {
       const hit = p.predict.champion === champion.id;
       p.predict.championResult = hit ? "won" : "lost";
-      if (hit) this.awardPrediction(p, AUDIENCE.champion);
+      if (hit) this.awardPrediction(p, p.predict.championValue);
     }
     const right = backers.filter((p) => p.predict.championResult === "won").length;
     if (backers.length) this.addFeed(`${right} of ${backers.length} in the audience backed ${champion.name}`, "info");
@@ -1121,7 +1162,8 @@ class Room {
     const champion = this.byId(this.champion);
     if (!champion || !champion.isBot) return;
     this.botTimeout(() => {
-      const gamble = this.pot < 1000 || Math.random() < 0.5;
+      // The crown is at stake now: bots gamble more when the pot is small.
+      const gamble = Math.random() < (this.pot < 1000 ? 0.75 : 0.35);
       this.jackpotDecision(champion.token, gamble);
     }, rand(2500, 5000) * this.timingScale);
   }
@@ -1147,7 +1189,8 @@ class Room {
       this.gameOver();
       return { ok: true };
     }
-    this.addFeed(`${p.name} risks it all for £${this.settings.jackpot.toLocaleString("en-GB")}!`, "info");
+    this.addFeed(`${p.name} gambles for £${this.settings.jackpot.toLocaleString("en-GB")}, with the crown on the line!`, "info");
+    this.addFeed("Everyone else: answer right and fast to steal the crown!", "info");
     this.presentQuestion(this.bank.drawQualifier(this.usedQuestions, { hard: true }));
     this.setPhase("jackpot_question", this.paced("jackpotAnswer"), this.revealJackpot);
     this.scheduleBotAnswers(this.paced("jackpotAnswer"), { hard: true });
@@ -1156,22 +1199,51 @@ class Room {
 
   revealJackpot() {
     const champ = this.byId(this.champion);
-    const result = this.classify(champ?.answer?.choice);
-    this.prize = result === "correct" ? this.settings.jackpot : 0;
+    const results = {};
+    const answerers = this.list.filter((p) => p.id === this.champion || p.status === "out");
+    for (const p of answerers) {
+      const result = this.classify(p.answer?.choice);
+      if (result === "impossible") {
+        p.dunce = true;
+        p.stats.impossible++;
+      } else if (result === "wrong") p.stats.wrong++;
+      else if (result === "correct") p.stats.correct++;
+      results[p.id] = { choice: p.answer?.choice || null, result, delta: 0, ms: p.answer?.ms ?? null };
+    }
+    const champResult = champ ? results[champ.id]?.result || "timeout" : "timeout";
+    const jackpotWon = champResult === "correct";
+    this.prize = jackpotWon ? this.settings.jackpot : 0;
+
+    // Champion got it wrong: the fastest correct answer in the room steals the crown.
+    let stolenBy = null;
+    if (!jackpotWon) {
+      const thieves = answerers
+        .filter((p) => p.id !== this.champion && results[p.id].result === "correct")
+        .sort((a, b) => a.answer.ms - b.answer.ms);
+      stolenBy = thieves[0] || null;
+    }
+    const dunces = answerers.filter((p) => results[p.id].result === "impossible");
+
     this.reveal = {
       correct: this.question.correct,
       impossible: this.question.impossible,
       why: this.question.why,
-      results: champ ? { [champ.id]: { choice: champ.answer?.choice || null, result, delta: 0 } } : {},
+      results,
       audience: this.scoreAudienceAnswers(),
-      jackpotWon: result === "correct",
+      jackpotWon,
+      stolenBy: stolenBy ? stolenBy.id : null,
+      previousChampion: champ ? champ.id : null,
     };
-    this.addFeed(
-      result === "correct"
-        ? `${champ.name} WINS THE JACKPOT! £${this.settings.jackpot.toLocaleString("en-GB")}!`
-        : `${champ?.name || "The champion"} lost it all…`,
-      result === "correct" ? "good" : "bad"
-    );
+
+    if (jackpotWon) {
+      this.addFeed(`${champ.name} WINS THE JACKPOT! £${this.settings.jackpot.toLocaleString("en-GB")}!`, "good");
+    } else if (stolenBy) {
+      this.addFeed(`${champ?.name || "The champion"} got it wrong, and ${stolenBy.name} STEALS THE CROWN!`, "bad");
+      this.champion = stolenBy.id;
+    } else {
+      this.addFeed(`${champ?.name || "The champion"} lost the money, but nobody could steal the crown.`, "bad");
+    }
+    if (dunces.length) this.addFeed(`Dunce hat for ${dunces.map((p) => p.name).join(", ")}`, "bad");
     this.setPhase("jackpot_reveal", this.paced("jackpotReveal"), this.gameOver);
   }
 
@@ -1182,8 +1254,9 @@ class Room {
   }
 
   standings() {
+    // Champion first, then the Final winner if their crown was stolen, then whoever lasted longest, then score.
     const order = (p) =>
-      p.id === this.champion ? 100 : p.status === "spectator" ? -1 : p.outRound ? p.outRound * 10 : 50;
+      p.id === this.champion ? Infinity : p.id === this.crownedChampion ? Number.MAX_SAFE_INTEGER : p.outAt ?? (p.status === "out" ? 0 : -1);
     return [...this.list]
       .filter((p) => p.status !== "spectator")
       .sort((a, b) => order(b) - order(a) || b.score - a.score)
@@ -1206,7 +1279,8 @@ class Room {
       frozen: p.frozen,
       freezeNext: p.freezeNext,
       answered: inQuestion ? !!p.answer : this.phase === "grid_ask" ? !!p.grid && p.grid.answer !== null : false,
-      finalPoints: p.finalPoints,
+      lives: p.lives,
+      dunce: p.dunce,
       grid: p.grid ? { status: p.grid.status, found: p.grid.found, picks: p.grid.picks.length } : null,
       stats: p.stats,
       audience: this.isAudience(p),
@@ -1268,7 +1342,8 @@ class Room {
         gridIndex: this.gridIndex,
         gridTotal: this.settings.gridRounds,
         finalIndex: this.finalIndex,
-        finalTarget: FINAL_TARGET,
+        finalMax: FINAL_MAX_QUESTIONS,
+        finalStartCount: this.finalStartCount || 0,
       },
       players: this.list.map((p) => this.publicPlayer(p)),
       question: showQuestion ? { text: this.question.text, options: this.question.options, hard: this.question.hard } : null,
@@ -1278,6 +1353,7 @@ class Room {
       grid,
       summary: this.summary,
       champion: this.champion,
+      crownedChampion: this.crownedChampion,
       prize: this.prize,
       jackpotChoice: this.jackpotChoice,
       standings: this.phase === "game_over" ? this.standings() : null,
@@ -1287,12 +1363,13 @@ class Room {
         if (p.predict.champion && p.status !== "playing") acc[p.predict.champion] = (acc[p.predict.champion] || 0) + 1;
         return acc;
       }, {}),
-      championPicksLocked: !!this.championPicksLocked,
+      championPickValue: this.championPickValue(),
       audience: me
         ? {
             isAudience: this.isAudience(me),
             points: me.predict.points,
             champion: me.predict.champion,
+            championValue: me.predict.championValue,
             championResult: me.predict.championResult,
             canPickChampion: this.canPickChampion(me),
             answer: me.predict.answer,
@@ -1311,4 +1388,4 @@ class Room {
   }
 }
 
-module.exports = { Room, DEFAULT_SETTINGS, BASE_TIMINGS, FINAL_TARGET, PACES, AUDIENCE, cleanName };
+module.exports = { Room, DEFAULT_SETTINGS, BASE_TIMINGS, FINAL_MAX_QUESTIONS, MAX_LIVES, PACES, AUDIENCE, cleanName };

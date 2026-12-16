@@ -21,7 +21,10 @@ function useSoundCues(state, me) {
       else if (phase.endsWith("_question") || phase === "grid_play") sfx.whoosh();
       else if (phase.endsWith("_reveal") && phase !== "grid_reveal") {
         const mine = me && state.reveal?.results?.[me.id];
-        if (phase === "jackpot_reveal") state.reveal?.jackpotWon ? sfx.fanfare() : sfx.impossible();
+        if (phase === "jackpot_reveal") {
+          const won = state.reveal?.jackpotWon ? state.reveal.previousChampion === me?.id : state.reveal?.stolenBy === me?.id;
+          won ? sfx.fanfare() : state.reveal?.jackpotWon || state.reveal?.stolenBy ? sfx.sting() : sfx.impossible();
+        }
         else if (!mine || mine.result === "frozen") sfx.click();
         else if (mine.result === "correct") sfx.correct();
         else if (mine.result === "impossible") sfx.impossible();
