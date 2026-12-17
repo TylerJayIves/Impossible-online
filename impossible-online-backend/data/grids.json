@@ -31,9 +31,9 @@
     "correct": "Andorra",
     "possible": ["Monaco", "Luxembourg", "Switzerland"],
     "impossible": {
-      "The Rhine": "A river that forms part of the border, not a country",
-      "The Pyrenees": "A mountain range on the border, not a country",
-      "Lake Geneva": "A lake on the border, not a country",
+      "Rhine": "A river that forms part of the border, not a country",
+      "Pyrenees": "A mountain range on the border, not a country",
+      "Geneva": "A Swiss city on the border, not a country",
       "Alsace": "A region of France",
       "Corsica": "A French island"
     }
@@ -87,7 +87,7 @@
       "Ontario": "A Canadian province, not a city",
       "Tasmania": "An Australian island state, not a city",
       "Patagonia": "A region of South America, not a city",
-      "The Amazon": "A river and rainforest, not a city"
+      "Amazonas": "A Brazilian state, not a city"
     }
   },
   {
@@ -190,8 +190,8 @@
       "Yorkshire": "A county, not a city",
       "Cornwall": "A county, not a city",
       "Snowdonia": "A national park, not a city",
-      "The Isle of Wight": "An island county, not a city",
-      "The Lake District": "A national park, not a city"
+      "Isle of Wight": "An island county, not a city",
+      "Lake District": "A national park, not a city"
     }
   },
   {
@@ -214,8 +214,8 @@
     "possible": ["England", "Scotland", "Northern Ireland"],
     "impossible": {
       "Great Britain": "An island, not one of the UK's countries",
-      "The Isle of Man": "A Crown Dependency, not part of the UK",
-      "The Channel Islands": "Crown Dependencies, not part of the UK",
+      "Isle of Man": "A Crown Dependency, not part of the UK",
+      "Jersey": "A Crown Dependency, not part of the UK",
       "Cornwall": "A county in England",
       "Ulster": "A historic province, not one of the UK's countries"
     }
@@ -235,9 +235,9 @@
   },
   {
     "lead": "Which Pokémon…",
-    "ask": "…is the Electric-type mascot of the whole series?",
-    "correct": "Pikachu",
-    "possible": ["Jigglypuff", "Snorlax", "Charmander"],
+    "ask": "…is number 1 in the Pokédex?",
+    "correct": "Bulbasaur",
+    "possible": ["Pikachu", "Snorlax", "Charmander"],
     "impossible": {
       "Yoshi": "A Mario character",
       "Kirby": "A Nintendo character, but not a Pokémon",
@@ -248,9 +248,9 @@
   },
   {
     "lead": "Which Marvel superhero…",
-    "ask": "…is secretly Peter Parker?",
-    "correct": "Spider-Man",
-    "possible": ["Iron Man", "Black Panther", "Doctor Strange"],
+    "ask": "…is a surgeon by profession?",
+    "correct": "Doctor Strange",
+    "possible": ["Iron Man", "Black Panther", "Spider-Man"],
     "impossible": {
       "Batman": "A DC hero",
       "Superman": "A DC hero",
@@ -291,11 +291,11 @@
     "correct": "Ross",
     "possible": ["Chandler", "Phoebe", "Joey"],
     "impossible": {
-      "Sheldon Cooper": "From The Big Bang Theory",
-      "Ted Mosby": "From How I Met Your Mother",
-      "Michael Scott": "From The Office",
-      "Leslie Knope": "From Parks and Recreation",
-      "Jerry Seinfeld": "From Seinfeld"
+      "Sheldon": "From The Big Bang Theory",
+      "Ted": "From How I Met Your Mother",
+      "Michael": "From The Office",
+      "Leslie": "From Parks and Recreation",
+      "Jerry": "From Seinfeld"
     }
   },
   {
@@ -313,9 +313,9 @@
   },
   {
     "lead": "Which Nintendo character…",
-    "ask": "…is Mario's brother?",
-    "correct": "Luigi",
-    "possible": ["Yoshi", "Kirby", "Donkey Kong"],
+    "ask": "…first appeared in 1981's Donkey Kong under the name 'Jumpman'?",
+    "correct": "Mario",
+    "possible": ["Luigi", "Yoshi", "Kirby"],
     "impossible": {
       "Sonic": "Sega's mascot",
       "Master Chief": "From Xbox's Halo",
@@ -327,27 +327,27 @@
   {
     "lead": "Which of the world's oceans…",
     "ask": "…is the smallest?",
-    "correct": "Arctic Ocean",
-    "possible": ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean"],
+    "correct": "Arctic",
+    "possible": ["Pacific", "Atlantic", "Indian"],
     "impossible": {
-      "Caribbean Sea": "A sea, not an ocean",
-      "Mediterranean Sea": "A sea, not an ocean",
-      "Gulf of Mexico": "A gulf, not an ocean",
-      "Bering Strait": "A strait, not an ocean",
-      "Lake Superior": "A lake, not an ocean"
+      "Caribbean": "A sea, not an ocean",
+      "Mediterranean": "A sea, not an ocean",
+      "Baltic": "A sea, not an ocean",
+      "Caspian": "A sea (really a lake), not an ocean",
+      "Coral": "A sea, not an ocean"
     }
   },
   {
-    "lead": "Which YouTuber…",
-    "ask": "…is known for huge giveaways and the snack brand Feastables?",
-    "correct": "MrBeast",
-    "possible": ["PewDiePie", "KSI", "Markiplier"],
+    "lead": "Which famous YouTuber's real name…",
+    "ask": "…belongs to PewDiePie?",
+    "correct": "Felix Kjellberg",
+    "possible": ["Jimmy Donaldson", "Olajide Olatunji", "Mark Fischbach"],
     "impossible": {
-      "Gordon Ramsay": "A TV chef",
-      "David Attenborough": "A TV broadcaster",
-      "Simon Cowell": "A TV talent-show judge",
-      "Holly Willoughby": "A TV presenter",
-      "Piers Morgan": "A TV presenter"
+      "Marshall Mathers": "Eminem's real name; he's a rapper, not a YouTuber",
+      "Stefani Germanotta": "Lady Gaga's real name; she's a singer, not a YouTuber",
+      "Reginald Dwight": "Elton John's real name; he's a singer, not a YouTuber",
+      "Curtis Jackson": "50 Cent's real name; he's a rapper, not a YouTuber",
+      "Dwayne Johnson": "The Rock's real name; he's an actor and wrestler, not a YouTuber"
     }
   },
   {
@@ -378,9 +378,9 @@
   },
   {
     "lead": "Which Premier League football club…",
-    "ask": "…plays its home games at Anfield?",
-    "correct": "Liverpool",
-    "possible": ["Everton", "Brighton", "Brentford"],
+    "ask": "…is nicknamed 'The Toffees'?",
+    "correct": "Everton",
+    "possible": ["Liverpool", "Brighton", "Brentford"],
     "impossible": {
       "Celtic": "A Scottish club",
       "Rangers": "A Scottish club",
@@ -391,9 +391,9 @@
   },
   {
     "lead": "Which dinosaur…",
-    "ask": "…had three horns on its face?",
-    "correct": "Triceratops",
-    "possible": ["Stegosaurus", "Velociraptor", "Brachiosaurus"],
+    "ask": "…had large bony plates along its back and a spiked tail?",
+    "correct": "Stegosaurus",
+    "possible": ["Triceratops", "Velociraptor", "Brachiosaurus"],
     "impossible": {
       "Pterodactyl": "A flying reptile, not a dinosaur",
       "Plesiosaur": "A marine reptile, not a dinosaur",
@@ -404,9 +404,9 @@
   },
   {
     "lead": "Which Star Wars character…",
-    "ask": "…is Luke Skywalker's father?",
-    "correct": "Darth Vader",
-    "possible": ["Han Solo", "Obi-Wan Kenobi", "Yoda"],
+    "ask": "…shot first in the Mos Eisley cantina?",
+    "correct": "Han Solo",
+    "possible": ["Greedo", "Obi-Wan Kenobi", "Darth Vader"],
     "impossible": {
       "Spock": "From Star Trek",
       "Captain Kirk": "From Star Trek",
@@ -430,9 +430,9 @@
   },
   {
     "lead": "Which Taylor Swift album…",
-    "ask": "…is named after the year she was born?",
-    "correct": "1989",
-    "possible": ["Folklore", "Red", "Midnights"],
+    "ask": "…features the song 'Anti-Hero'?",
+    "correct": "Midnights",
+    "possible": ["1989", "Folklore", "Red"],
     "impossible": {
       "21": "An album by Adele",
       "Thriller": "An album by Michael Jackson",
@@ -447,18 +447,18 @@
     "correct": "Jasmine",
     "possible": ["Ariel", "Mulan", "Moana"],
     "impossible": {
-      "Princess Fiona": "From DreamWorks' Shrek",
-      "Princess Peach": "From Nintendo's Mario games",
-      "Princess Leia": "From Star Wars",
-      "Princess Zelda": "From Nintendo's Zelda games",
-      "Princess Daisy": "From Nintendo's Mario games"
+      "Fiona": "From DreamWorks' Shrek",
+      "Peach": "From Nintendo's Mario games",
+      "Leia": "From Star Wars",
+      "Zelda": "From Nintendo's Zelda games",
+      "Daisy": "From Nintendo's Mario games"
     }
   },
   {
     "lead": "Which country…",
-    "ask": "…has a red maple leaf on its flag?",
-    "correct": "Canada",
-    "possible": ["Lebanon", "Japan", "Brazil"],
+    "ask": "…has a cedar tree on its flag?",
+    "correct": "Lebanon",
+    "possible": ["Canada", "Japan", "Brazil"],
     "impossible": {
       "Quebec": "A Canadian province",
       "Ontario": "A Canadian province",
@@ -473,16 +473,16 @@
     "correct": "Hufflepuff",
     "possible": ["Gryffindor", "Slytherin", "Ravenclaw"],
     "impossible": {
-      "House Stark": "From Game of Thrones",
-      "House Lannister": "From Game of Thrones",
-      "House Targaryen": "From Game of Thrones",
+      "Stark": "A family from Game of Thrones",
+      "Lannister": "A family from Game of Thrones",
+      "Targaryen": "A family from Game of Thrones",
       "Durmstrang": "A rival wizarding school",
       "Beauxbatons": "A rival wizarding school"
     }
   },
   {
     "lead": "Which streaming service…",
-    "ask": "…made the original series Stranger Things?",
+    "ask": "…made the series Bridgerton?",
     "correct": "Netflix",
     "possible": ["Disney+", "Amazon Prime Video", "Apple TV+"],
     "impossible": {
@@ -495,9 +495,9 @@
   },
   {
     "lead": "Which Greek god…",
-    "ask": "…is the king of the gods?",
-    "correct": "Zeus",
-    "possible": ["Poseidon", "Hades", "Apollo"],
+    "ask": "…rules the underworld?",
+    "correct": "Hades",
+    "possible": ["Zeus", "Poseidon", "Apollo"],
     "impossible": {
       "Thor": "A Norse god",
       "Odin": "A Norse god",
@@ -508,9 +508,9 @@
   },
   {
     "lead": "Which Minecraft mob…",
-    "ask": "…explodes when it gets close to you?",
-    "correct": "Creeper",
-    "possible": ["Zombie", "Enderman", "Skeleton"],
+    "ask": "…teleports and turns hostile if you look it in the eyes?",
+    "correct": "Enderman",
+    "possible": ["Creeper", "Zombie", "Skeleton"],
     "impossible": {
       "Goomba": "An enemy from Mario",
       "Chain Chomp": "An enemy from Mario",
@@ -521,9 +521,9 @@
   },
   {
     "lead": "Which bird…",
-    "ask": "…can't fly and lives in Antarctica?",
-    "correct": "Emperor penguin",
-    "possible": ["Ostrich", "Kiwi", "Puffin"],
+    "ask": "…is the national symbol of New Zealand?",
+    "correct": "Kiwi",
+    "possible": ["Emperor penguin", "Ostrich", "Puffin"],
     "impossible": {
       "Bat": "A mammal",
       "Flying fish": "A fish",
@@ -534,9 +534,9 @@
   },
   {
     "lead": "Which Apple product…",
-    "ask": "…is a smartwatch?",
-    "correct": "Apple Watch",
-    "possible": ["iPad", "MacBook", "AirPods"],
+    "ask": "…came out first?",
+    "correct": "iPod",
+    "possible": ["iPad", "Apple Watch", "AirPods"],
     "impossible": {
       "Galaxy": "Samsung's phones",
       "Pixel": "Google's phones",
@@ -564,11 +564,11 @@
     "correct": "This is fine",
     "possible": ["Distracted boyfriend", "Doge", "Woman yelling at a cat"],
     "impossible": {
-      "Reddit": "A website where memes spread",
-      "Emoji": "A small picture character",
-      "Hashtag": "A tag on a post",
-      "GIF": "A file format",
-      "Upvote": "A way of rating a post"
+      "American Gothic": "A painting by Grant Wood",
+      "The Kiss": "A painting by Gustav Klimt",
+      "Whistler's Mother": "A painting by James McNeill Whistler",
+      "The Birth of Venus": "A painting by Botticelli",
+      "The Last Supper": "A painting by Leonardo da Vinci"
     }
   },
   {
@@ -599,9 +599,9 @@
   },
   {
     "lead": "Which Formula 1 team…",
-    "ask": "…is famous for red cars and a prancing horse badge?",
-    "correct": "Ferrari",
-    "possible": ["McLaren", "Red Bull", "Williams"],
+    "ask": "…has its headquarters in Woking, Surrey?",
+    "correct": "McLaren",
+    "possible": ["Ferrari", "Red Bull", "Williams"],
     "impossible": {
       "Lamborghini": "Makes supercars, but has no F1 team",
       "Porsche": "Races in other series, not F1",
@@ -638,9 +638,9 @@
   },
   {
     "lead": "Which famous fictional detective…",
-    "ask": "…lives at 221B Baker Street?",
-    "correct": "Sherlock Holmes",
-    "possible": ["Hercule Poirot", "Miss Marple", "Inspector Morse"],
+    "ask": "…relies on his 'little grey cells'?",
+    "correct": "Hercule Poirot",
+    "possible": ["Sherlock Holmes", "Miss Marple", "Inspector Morse"],
     "impossible": {
       "James Bond": "A spy",
       "Indiana Jones": "An archaeologist",
