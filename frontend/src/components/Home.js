@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { session } from "../lib/socket";
-import { HowToPlay, Logo } from "./common";
+import { Logo } from "./common";
+import { HowToPlay, NewPlayerNudge } from "./Tutorial";
 
 export default function Home({ game }) {
   const params = new URLSearchParams(window.location.search);
@@ -91,7 +92,8 @@ export default function Home({ game }) {
         )}
       </div>
 
-      <button className="mt-6 text-white/60 underline-offset-4 hover:text-white hover:underline" onClick={() => setShowRules(true)}>
+      <NewPlayerNudge className="mt-6" onOpen={() => setShowRules(true)} />
+      <button className="mt-4 text-white/60 underline-offset-4 hover:text-white hover:underline" onClick={() => setShowRules(true)}>
         How to play
       </button>
       {showRules && <HowToPlay onClose={() => setShowRules(false)} />}

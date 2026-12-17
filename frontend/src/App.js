@@ -7,7 +7,8 @@ import QuestionStage from "./components/QuestionStage";
 import GridStage from "./components/GridStage";
 import { Feed, GameOver, JackpotDecision, Reactions, RoundIntro, Scoreboard, Summary } from "./components/Stages";
 import { AudienceBoard, AudienceCards } from "./components/Audience";
-import { HowToPlay, Icon, Logo, PaceSelector } from "./components/common";
+import { Icon, Logo, PaceSelector } from "./components/common";
+import { HowToPlay } from "./components/Tutorial";
 
 /** Plays sound effects as the show moves through its phases. */
 function useSoundCues(state, me) {
