@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Avatar, Icon, PaceSelector, Tag } from "./common";
+import { HowToPlay, NewPlayerNudge } from "./Tutorial";
 
 function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled }) {
   return (
@@ -28,6 +29,7 @@ function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disa
 export default function Lobby({ state, game, me }) {
   const isHost = me?.id === state.hostId;
   const [copied, setCopied] = useState(false);
+  const [showRules, setShowRules] = useState(false);
   const [error, setError] = useState(null);
   const contestants = state.players.filter((p) => p.status !== "spectator");
   const link = `${window.location.origin}${window.location.pathname}?code=${state.code}`;
@@ -98,6 +100,8 @@ export default function Lobby({ state, game, me }) {
             </li>
           ))}
         </ul>
+        <NewPlayerNudge className="mt-5" onOpen={() => setShowRules(true)} />
+        {showRules && <HowToPlay onClose={() => setShowRules(false)} />}
         {contestants.length < 2 && (
           <p className="mt-4 text-center text-white/60">
             Waiting for more players… {isHost && "Share the code, or add a bot to play solo."}

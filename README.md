@@ -15,6 +15,8 @@ A real-time multiplayer quiz game inspired by the BBC One show *Impossible*. Eve
 
 **Audience predictions:** players knocked out of The Final, and anyone watching, keep playing for audience points on their own leaderboard. They can back a champion (100 for every rival still in the game when they pick, so early picks pay more), play along with every question (+50, or −50 for an impossible answer), call who finds the most impossible answers in each grid (+100) and call whether the champion takes the money or gambles (+100). The top scorer is named Best predictor.
 
+**How to play:** a 7-step interactive tour (the ? button, or the "New to Impossible?" prompt first-time players see on the home screen and in the lobby). Players try an example question and a mini grid rather than reading rules.
+
 There are also room codes and invite links, bots for solo play or filling a room, host settings, spectators, emoji reactions, sound effects, reconnecting after a refresh, and keyboard shortcuts (1/2/3 or A/B/C).
 
 ## Running it locally

@@ -55,6 +55,8 @@ export const session = {
   name: () => store.get("localStorage", "impossible:name") || "",
   setName: (name) => store.set("localStorage", "impossible:name", name),
   muted: () => store.get("localStorage", "impossible:muted") === "1",
+  tutorialSeen: () => store.get("localStorage", "impossible:tutorialSeen") === "1",
+  setTutorialSeen: () => store.set("localStorage", "impossible:tutorialSeen", "1"),
   setMuted: (m) => store.set("localStorage", "impossible:muted", m ? "1" : "0"),
 };
 
