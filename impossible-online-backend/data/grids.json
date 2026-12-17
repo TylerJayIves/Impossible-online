@@ -70,11 +70,11 @@
     "correct": "The Tempest",
     "possible": ["Macbeth", "Twelfth Night", "Hamlet"],
     "impossible": {
-      "Sonnet 18": "One of Shakespeare's poems, not a play",
-      "The Globe": "The theatre his company performed in",
-      "Stratford-upon-Avon": "The town he was born in",
-      "Ophelia": "A character in Hamlet, not a play",
-      "Iambic pentameter": "The rhythm he wrote in, not a play"
+      "Pygmalion": "A play by George Bernard Shaw",
+      "Death of a Salesman": "A play by Arthur Miller",
+      "Waiting for Godot": "A play by Samuel Beckett",
+      "The Importance of Being Earnest": "A play by Oscar Wilde",
+      "An Inspector Calls": "A play by J.B. Priestley"
     }
   },
   {
@@ -96,11 +96,11 @@
     "correct": "Pete Best",
     "possible": ["Stuart Sutcliffe", "George Harrison", "Ringo Starr"],
     "impossible": {
-      "Abbey Road": "An album and a studio, not a person",
-      "Penny Lane": "A song and a street, not a person",
-      "Sgt. Pepper": "A made-up bandleader from an album title, not a real member",
-      "Brian Epstein": "Their manager, never a member of the band",
-      "The Cavern Club": "The venue where they played, not a person"
+      "Mick Jagger": "The Rolling Stones' singer",
+      "Freddie Mercury": "Queen's singer",
+      "Elton John": "A solo artist",
+      "David Bowie": "A solo artist",
+      "Noel Gallagher": "A member of Oasis"
     }
   },
   {
@@ -109,11 +109,11 @@
     "correct": "St. Louis",
     "possible": ["Melbourne", "Helsinki", "Antwerp"],
     "impossible": {
-      "Wembley Stadium": "A stadium, not a city",
-      "Mount Olympus": "A mountain in Greek myth, not a city",
-      "Belgium": "A country, not a city",
-      "The Bird's Nest": "Beijing's Olympic stadium, not a city",
-      "Team GB": "A team, not a city"
+      "Lisbon": "Has never hosted the Olympics",
+      "Dublin": "Has never hosted the Olympics",
+      "Cairo": "Has never hosted the Olympics",
+      "Toronto": "Has never hosted the Olympics",
+      "Edinburgh": "Hosted the Commonwealth Games, never the Olympics"
     }
   },
   {
@@ -122,11 +122,11 @@
     "correct": "Buckbeak",
     "possible": ["Hedwig", "Crookshanks", "Fawkes"],
     "impossible": {
-      "Hogwarts": "A school, not a creature",
-      "Quidditch": "A sport, not a creature",
-      "Gringotts": "A bank, not a creature",
-      "Nimbus 2000": "A broomstick, not a creature",
-      "Platform 9¾": "A railway platform, not a creature"
+      "Aslan": "The lion from Narnia",
+      "Smaug": "The dragon from The Hobbit",
+      "Toothless": "The dragon from How to Train Your Dragon",
+      "Shere Khan": "The tiger from The Jungle Book",
+      "Gollum": "From The Lord of the Rings"
     }
   },
   {
@@ -174,11 +174,11 @@
     "correct": "Saxophone",
     "possible": ["Flute", "Oboe", "Bassoon"],
     "impossible": {
-      "Reed": "A part of some woodwind instruments, not an instrument",
-      "Mouthpiece": "A part of an instrument, not an instrument",
-      "Metronome": "A device that keeps time, not an instrument",
-      "Tuning fork": "A tool for tuning, not an instrument",
-      "Conductor's baton": "A stick for conducting, not an instrument"
+      "Trumpet": "A brass instrument",
+      "Trombone": "A brass instrument",
+      "Violin": "A string instrument",
+      "Piano": "A keyboard instrument",
+      "Drum kit": "A percussion instrument"
     }
   },
   {
@@ -200,11 +200,11 @@
     "correct": "Encanto",
     "possible": ["Moana", "Bambi", "Frozen"],
     "impossible": {
-      "Mickey Mouse": "A character, not a film",
-      "Elsa": "A character from Frozen, not a film",
-      "Disneyland": "A theme park, not a film",
-      "Let It Go": "A song from Frozen, not a film",
-      "Walt Disney": "The founder, not a film"
+      "Shrek": "A DreamWorks film",
+      "Despicable Me": "An Illumination film",
+      "Kung Fu Panda": "A DreamWorks film",
+      "Spirited Away": "A Studio Ghibli film",
+      "The Lego Movie": "A Warner Bros. film"
     }
   },
   {
@@ -226,11 +226,11 @@
     "correct": "TikTok",
     "possible": ["Instagram", "Snapchat", "Pinterest"],
     "impossible": {
-      "Hashtag": "A tag on a post, not an app",
-      "Influencer": "A person, not an app",
-      "Selfie": "A photo, not an app",
-      "Algorithm": "The software that picks what you see, not an app",
-      "Wi-Fi": "A way to connect to the internet, not an app"
+      "Google Maps": "A maps app",
+      "Uber": "A taxi app",
+      "Netflix": "A streaming app",
+      "Duolingo": "A language-learning app",
+      "Candy Crush": "A game"
     }
   },
   {
@@ -239,11 +239,11 @@
     "correct": "Pikachu",
     "possible": ["Jigglypuff", "Snorlax", "Charmander"],
     "impossible": {
-      "Poké Ball": "An item for catching Pokémon",
-      "Ash Ketchum": "A trainer, not a Pokémon",
-      "Pallet Town": "A town, not a Pokémon",
-      "Thunderbolt": "A move, not a Pokémon",
-      "Game Boy": "The console the first games were on"
+      "Yoshi": "A Mario character",
+      "Kirby": "A Nintendo character, but not a Pokémon",
+      "Agumon": "A Digimon",
+      "Spyro": "A dragon from the Spyro games",
+      "Crash Bandicoot": "The star of his own games"
     }
   },
   {
@@ -252,11 +252,11 @@
     "correct": "Spider-Man",
     "possible": ["Iron Man", "Black Panther", "Doctor Strange"],
     "impossible": {
-      "Thanos": "A villain, not a hero",
-      "Infinity Gauntlet": "An object, not a hero",
-      "Stan Lee": "The comics writer who co-created them",
-      "Wakanda": "A country in the films",
-      "The Avengers": "A team, not a single hero"
+      "Batman": "A DC hero",
+      "Superman": "A DC hero",
+      "Wonder Woman": "A DC hero",
+      "The Flash": "A DC hero",
+      "Aquaman": "A DC hero"
     }
   },
   {
@@ -265,11 +265,11 @@
     "correct": "Sean Connery",
     "possible": ["Roger Moore", "Daniel Craig", "Pierce Brosnan"],
     "impossible": {
-      "M": "Bond's boss, a character",
-      "Aston Martin": "Bond's car",
-      "Ian Fleming": "The author who created Bond",
-      "Q": "The gadget-maker, a character",
-      "MI6": "The agency Bond works for"
+      "Idris Elba": "Often tipped for the role, but never played Bond",
+      "Tom Hiddleston": "Rumoured for the role, but never played Bond",
+      "Henry Cavill": "Auditioned, but never played Bond",
+      "Michael Caine": "Played spy Harry Palmer, never Bond",
+      "Hugh Grant": "Never played Bond"
     }
   },
   {
@@ -278,11 +278,11 @@
     "correct": "Sweden",
     "possible": ["Austria", "Ireland", "Portugal"],
     "impossible": {
-      "Euro": "A currency, not a country",
-      "Brussels": "A city, not a country",
-      "Scandinavia": "A region made up of several countries",
-      "Brexit": "An event, not a country",
-      "Baltic Sea": "A sea, not a country"
+      "Norway": "Voted against joining the EU",
+      "Switzerland": "Has never joined the EU",
+      "United Kingdom": "Left the EU in 2020",
+      "Iceland": "Not an EU member",
+      "Serbia": "A candidate, not a member"
     }
   },
   {
@@ -291,11 +291,11 @@
     "correct": "Ross",
     "possible": ["Chandler", "Phoebe", "Joey"],
     "impossible": {
-      "Central Perk": "The coffee shop",
-      "Smelly Cat": "Phoebe's song",
-      "Manhattan": "Where they live",
-      "Jennifer Aniston": "An actor, not a character",
-      "Thanksgiving": "A holiday the show often features"
+      "Sheldon Cooper": "From The Big Bang Theory",
+      "Ted Mosby": "From How I Met Your Mother",
+      "Michael Scott": "From The Office",
+      "Leslie Knope": "From Parks and Recreation",
+      "Jerry Seinfeld": "From Seinfeld"
     }
   },
   {
@@ -317,11 +317,11 @@
     "correct": "Luigi",
     "possible": ["Yoshi", "Kirby", "Donkey Kong"],
     "impossible": {
-      "Mushroom Kingdom": "A place, not a character",
-      "Game Boy": "A console",
-      "Super Star": "A power-up item",
-      "Shigeru Miyamoto": "The real person who created Mario",
-      "Warp Pipe": "A pipe you travel through"
+      "Sonic": "Sega's mascot",
+      "Master Chief": "From Xbox's Halo",
+      "Lara Croft": "From Tomb Raider",
+      "Crash Bandicoot": "Originally a PlayStation character",
+      "Pac-Man": "Bandai Namco's mascot"
     }
   },
   {
@@ -343,11 +343,11 @@
     "correct": "MrBeast",
     "possible": ["PewDiePie", "KSI", "Markiplier"],
     "impossible": {
-      "Shorts": "A video format, not a person",
-      "Subscribe button": "A button, not a person",
-      "Play Button": "An award YouTube gives creators",
-      "Vlog": "A type of video",
-      "Algorithm": "The software that recommends videos"
+      "Gordon Ramsay": "A TV chef",
+      "David Attenborough": "A TV broadcaster",
+      "Simon Cowell": "A TV talent-show judge",
+      "Holly Willoughby": "A TV presenter",
+      "Piers Morgan": "A TV presenter"
     }
   },
   {
@@ -369,11 +369,11 @@
     "correct": "Apu",
     "possible": ["Moe", "Ned Flanders", "Mr Burns"],
     "impossible": {
-      "Springfield": "The town they live in",
-      "Duff": "A beer brand",
-      "Krusty Burger": "A restaurant",
-      "Matt Groening": "The real person who created the show",
-      "Donut": "Homer's favourite food"
+      "Peter Griffin": "From Family Guy",
+      "Bender": "From Futurama",
+      "Eric Cartman": "From South Park",
+      "SpongeBob SquarePants": "From SpongeBob SquarePants",
+      "Rick Sanchez": "From Rick and Morty"
     }
   },
   {
@@ -382,11 +382,11 @@
     "correct": "Liverpool",
     "possible": ["Everton", "Brighton", "Brentford"],
     "impossible": {
-      "Old Trafford": "A stadium, not a club",
-      "Wembley": "A stadium, not a club",
-      "The Kop": "A stand at Anfield",
-      "Champions League": "A competition",
-      "VAR": "The video referee system"
+      "Celtic": "A Scottish club",
+      "Rangers": "A Scottish club",
+      "Real Madrid": "A Spanish club",
+      "Barcelona": "A Spanish club",
+      "Bayern Munich": "A German club"
     }
   },
   {
@@ -399,7 +399,7 @@
       "Plesiosaur": "A marine reptile, not a dinosaur",
       "Woolly mammoth": "A mammal",
       "Sabre-toothed tiger": "A mammal",
-      "Fossil": "The remains of an animal"
+      "Megalodon": "A giant prehistoric shark"
     }
   },
   {
@@ -408,11 +408,11 @@
     "correct": "Darth Vader",
     "possible": ["Han Solo", "Obi-Wan Kenobi", "Yoda"],
     "impossible": {
-      "Lightsaber": "A weapon",
-      "Millennium Falcon": "A ship",
-      "Tatooine": "A planet",
-      "The Force": "A mystical power",
-      "Death Star": "A space station"
+      "Spock": "From Star Trek",
+      "Captain Kirk": "From Star Trek",
+      "Optimus Prime": "From Transformers",
+      "E.T.": "From E.T. the Extra-Terrestrial",
+      "Neo": "From The Matrix"
     }
   },
   {
@@ -421,11 +421,11 @@
     "correct": "Gymnastics",
     "possible": ["Archery", "Fencing", "Rowing"],
     "impossible": {
-      "Gold medal": "A prize, not a sport",
-      "Olympic flame": "A symbol of the Games",
-      "Podium": "Where medals are presented",
-      "Paris 2024": "An edition of the Games",
-      "Stadium": "A venue, not a sport"
+      "Darts": "Not an Olympic sport",
+      "Snooker": "Not an Olympic sport",
+      "Formula 1": "Not an Olympic sport",
+      "Bowls": "Not an Olympic sport",
+      "Chess": "Not an Olympic sport"
     }
   },
   {
@@ -434,11 +434,11 @@
     "correct": "1989",
     "possible": ["Folklore", "Red", "Midnights"],
     "impossible": {
-      "Shake It Off": "A song, not an album",
-      "Swifties": "Her fans",
-      "The Eras Tour": "A concert tour",
-      "Travis Kelce": "Her boyfriend, a person",
-      "Grammy": "An award"
+      "21": "An album by Adele",
+      "Thriller": "An album by Michael Jackson",
+      "Lemonade": "An album by Beyoncé",
+      "Divide": "An album by Ed Sheeran",
+      "Future Nostalgia": "An album by Dua Lipa"
     }
   },
   {
@@ -447,11 +447,11 @@
     "correct": "Jasmine",
     "possible": ["Ariel", "Mulan", "Moana"],
     "impossible": {
-      "Tinker Bell": "A fairy, not a princess",
-      "Genie": "A character, but not a princess",
-      "Glass slipper": "An object from Cinderella",
-      "Abu": "Aladdin's monkey",
-      "Cinderella Castle": "A building at the theme parks"
+      "Princess Fiona": "From DreamWorks' Shrek",
+      "Princess Peach": "From Nintendo's Mario games",
+      "Princess Leia": "From Star Wars",
+      "Princess Zelda": "From Nintendo's Zelda games",
+      "Princess Daisy": "From Nintendo's Mario games"
     }
   },
   {
@@ -461,10 +461,10 @@
     "possible": ["Lebanon", "Japan", "Brazil"],
     "impossible": {
       "Quebec": "A Canadian province",
-      "Toronto": "A city",
-      "Niagara Falls": "A waterfall",
-      "Rocky Mountains": "A mountain range",
-      "Alaska": "A US state"
+      "Ontario": "A Canadian province",
+      "Alaska": "A US state",
+      "Texas": "A US state",
+      "Bavaria": "A German state"
     }
   },
   {
@@ -473,11 +473,11 @@
     "correct": "Hufflepuff",
     "possible": ["Gryffindor", "Slytherin", "Ravenclaw"],
     "impossible": {
-      "Hogsmeade": "A village",
-      "Azkaban": "A prison",
-      "Quidditch": "A sport",
-      "Dumbledore": "The headmaster",
-      "Diagon Alley": "A shopping street"
+      "House Stark": "From Game of Thrones",
+      "House Lannister": "From Game of Thrones",
+      "House Targaryen": "From Game of Thrones",
+      "Durmstrang": "A rival wizarding school",
+      "Beauxbatons": "A rival wizarding school"
     }
   },
   {
@@ -486,11 +486,11 @@
     "correct": "Netflix",
     "possible": ["Disney+", "Amazon Prime Video", "Apple TV+"],
     "impossible": {
-      "Binge-watching": "A habit, not a service",
-      "Chromecast": "A device for casting to a TV",
-      "Smart TV": "A television",
-      "Subscription": "A way of paying",
-      "Remote control": "A gadget"
+      "BBC One": "A TV channel",
+      "Sky Atlantic": "A TV channel",
+      "MTV": "A TV channel",
+      "Comedy Central": "A TV channel",
+      "Nickelodeon": "A TV channel"
     }
   },
   {
@@ -499,11 +499,11 @@
     "correct": "Zeus",
     "possible": ["Poseidon", "Hades", "Apollo"],
     "impossible": {
-      "Mount Olympus": "Where the gods live",
-      "Hercules": "A demigod hero, not a god",
-      "Medusa": "A gorgon, not a god",
-      "Pegasus": "A winged horse",
-      "Achilles": "A mortal hero"
+      "Thor": "A Norse god",
+      "Odin": "A Norse god",
+      "Ra": "An Egyptian god",
+      "Anubis": "An Egyptian god",
+      "Jupiter": "The Roman king of the gods, not Greek"
     }
   },
   {
@@ -512,11 +512,11 @@
     "correct": "Creeper",
     "possible": ["Zombie", "Enderman", "Skeleton"],
     "impossible": {
-      "Steve": "The default player character, not a mob",
-      "Diamond": "An ore",
-      "Redstone": "A material for circuits",
-      "Crafting table": "A block for making items",
-      "The Nether": "A dimension"
+      "Goomba": "An enemy from Mario",
+      "Chain Chomp": "An enemy from Mario",
+      "Blinky": "A ghost from Pac-Man",
+      "Headcrab": "An enemy from Half-Life",
+      "Moblin": "An enemy from Zelda"
     }
   },
   {
@@ -529,7 +529,7 @@
       "Flying fish": "A fish",
       "Pterodactyl": "A reptile",
       "Butterfly": "An insect",
-      "Feather": "Part of a bird, not a bird"
+      "Flying squirrel": "A mammal that glides"
     }
   },
   {
@@ -538,11 +538,11 @@
     "correct": "Apple Watch",
     "possible": ["iPad", "MacBook", "AirPods"],
     "impossible": {
-      "Siri": "A voice assistant",
-      "iOS": "An operating system",
-      "App Store": "An online shop",
-      "Steve Jobs": "Apple's co-founder",
-      "iCloud": "An online storage service"
+      "Galaxy": "Samsung's phones",
+      "Pixel": "Google's phones",
+      "Kindle": "Amazon's e-reader",
+      "PlayStation 5": "Sony's console",
+      "Surface": "Microsoft's tablets and laptops"
     }
   },
   {
@@ -552,10 +552,10 @@
     "possible": ["Wimbledon", "US Open", "Australian Open"],
     "impossible": {
       "Davis Cup": "A team competition, not a Grand Slam",
-      "Centre Court": "A court at Wimbledon",
-      "Rafael Nadal": "A player",
-      "Tie-break": "A way of deciding a set",
-      "Ball boy": "A person who fetches balls"
+      "Queen's Club Championships": "A warm-up for Wimbledon",
+      "ATP Finals": "The end-of-season finals, not a Grand Slam",
+      "Indian Wells": "A big tournament, but not a Grand Slam",
+      "Laver Cup": "A team event, not a Grand Slam"
     }
   },
   {
@@ -577,11 +577,11 @@
     "correct": "Inside Out",
     "possible": ["Up", "Coco", "Ratatouille"],
     "impossible": {
-      "Woody": "A character",
-      "Buzz Lightyear": "A character",
-      "Remy": "The rat from Ratatouille",
-      "Lightning McQueen": "A character",
-      "Luxo Jr.": "The lamp in Pixar's logo"
+      "Frozen": "Made by Walt Disney Animation, not Pixar",
+      "Shrek": "A DreamWorks film",
+      "Madagascar": "A DreamWorks film",
+      "Despicable Me": "An Illumination film",
+      "The Lion King": "Made by Walt Disney Animation, not Pixar"
     }
   },
   {
@@ -603,11 +603,11 @@
     "correct": "Ferrari",
     "possible": ["McLaren", "Red Bull", "Williams"],
     "impossible": {
-      "Silverstone": "A racing circuit",
-      "Pit stop": "A stop for tyres and repairs",
-      "Lewis Hamilton": "A driver",
-      "Chequered flag": "The flag that ends a race",
-      "Monaco Grand Prix": "A race"
+      "Lamborghini": "Makes supercars, but has no F1 team",
+      "Porsche": "Races in other series, not F1",
+      "Bentley": "Has no F1 team",
+      "Rolls-Royce": "Has no F1 team",
+      "Tesla": "Has no F1 team"
     }
   },
   {
@@ -616,11 +616,11 @@
     "correct": "The Persistence of Memory",
     "possible": ["The Scream", "The Starry Night", "Girl with a Pearl Earring"],
     "impossible": {
-      "The Louvre": "A museum",
-      "Salvador Dalí": "The painter, not a painting",
-      "Easel": "A stand for painting",
-      "Oil paint": "A material",
-      "Banksy": "An artist"
+      "The Thinker": "A sculpture by Rodin",
+      "Venus de Milo": "An ancient statue",
+      "David": "A sculpture by Michelangelo",
+      "Angel of the North": "A steel sculpture",
+      "Bayeux Tapestry": "An embroidery"
     }
   },
   {
@@ -629,11 +629,11 @@
     "correct": "Dreamcast",
     "possible": ["PlayStation 2", "GameCube", "Xbox 360"],
     "impossible": {
-      "Sonic": "Sega's mascot, a character",
-      "Controller": "Part of a console",
-      "Cartridge": "Something games came on",
-      "Mario Kart": "A game",
-      "Steam": "An online games shop"
+      "Tamagotchi": "A virtual pet toy",
+      "iPhone": "A smartphone",
+      "iPod": "A music player",
+      "Gaming PC": "A computer",
+      "Kinect": "A motion-sensing add-on"
     }
   },
   {
@@ -642,11 +642,11 @@
     "correct": "Sherlock Holmes",
     "possible": ["Hercule Poirot", "Miss Marple", "Inspector Morse"],
     "impossible": {
-      "Scotland Yard": "The police headquarters",
-      "Magnifying glass": "A tool",
-      "Arthur Conan Doyle": "The author who created Holmes",
-      "Moriarty": "Holmes's arch-enemy, a villain",
-      "Deerstalker": "A hat"
+      "James Bond": "A spy",
+      "Indiana Jones": "An archaeologist",
+      "Professor Moriarty": "A criminal mastermind",
+      "Dracula": "A vampire",
+      "Mary Poppins": "A nanny"
     }
   },
   {
@@ -655,11 +655,11 @@
     "correct": "BTS",
     "possible": ["Blackpink", "Twice", "Stray Kids"],
     "impossible": {
-      "Seoul": "A city",
-      "Lightstick": "A glowing stick fans wave at concerts",
-      "Hangul": "The Korean alphabet",
-      "Gangnam Style": "A song by PSY",
-      "ARMY": "The name for BTS fans"
+      "One Direction": "A British-Irish boy band",
+      "Little Mix": "A British girl group",
+      "Spice Girls": "A British girl group",
+      "Take That": "A British boy band",
+      "ABBA": "A Swedish group"
     }
   },
   {
@@ -668,11 +668,11 @@
     "correct": "Cricket",
     "possible": ["Baseball", "Rugby", "Tennis"],
     "impossible": {
-      "Wimbledon": "A tournament",
-      "Lord's": "A cricket ground",
-      "Wicket": "Part of the equipment",
-      "Umpire": "An official",
-      "The Ashes": "A series of matches"
+      "Monopoly": "A board game",
+      "Scrabble": "A board game",
+      "Poker": "A card game",
+      "Ballet": "A form of dance",
+      "Yoga": "An exercise practice"
     }
   }
 ]
