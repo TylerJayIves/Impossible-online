@@ -307,7 +307,11 @@ export function Feed({ feed }) {
 
 const EMOJIS = ["👏", "😱", "😂", "🔥", "🤯", "💀"];
 
-export function Reactions({ game, players }) {
+// Screens where the reaction bar would sit on top of answers on a phone.
+const ANSWERING = ["r1_question", "final_question", "jackpot_question", "grid_play", "grid_ask", "jackpot_decision"];
+
+export function Reactions({ game, players, phase }) {
+  const hideOnPhones = ANSWERING.includes(phase);
   return (
     <>
       <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 h-0">
@@ -318,7 +322,11 @@ export function Reactions({ game, players }) {
           </span>
         ))}
       </div>
-      <div className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-stage-900/90 p-1.5 shadow-xl backdrop-blur">
+      <div
+        className={`fixed bottom-3 left-1/2 z-40 -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-stage-900/90 p-1.5 shadow-xl backdrop-blur ${
+          hideOnPhones ? "hidden sm:flex" : "flex"
+        }`}
+      >
         {EMOJIS.map((e) => (
           <button key={e} className="h-10 w-10 rounded-full text-2xl transition hover:scale-125 hover:bg-white/10 active:scale-95" onClick={() => game.send("react", { emoji: e })} aria-label={`React ${e}`}>
             {e}

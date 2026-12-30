@@ -169,6 +169,13 @@ export default function App() {
   const me = state?.players.find((p) => p.id === state.youId) || null;
   useSoundCues(state, me);
 
+  // Each new screen starts at the top, so nobody lands halfway down a grid
+  // because they'd scrolled down on the previous screen.
+  const phase = state?.phase;
+  useEffect(() => {
+    if (phase) window.scrollTo({ top: 0 });
+  }, [phase]);
+
   if (!state) {
     if (game.resuming && game.connected) {
       return <div className="flex min-h-screen items-center justify-center font-display text-2xl text-white/60 animate-pulse">Rejoining…</div>;
@@ -200,7 +207,7 @@ export default function App() {
           </div>
         )}
       </main>
-      <Reactions game={game} players={state.players} />
+      <Reactions game={game} players={state.players} phase={state.phase} />
       {rules && <HowToPlay onClose={() => setRules(false)} />}
     </div>
   );
