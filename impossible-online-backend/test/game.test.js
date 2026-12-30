@@ -497,3 +497,48 @@ test("jackpot: if nobody else gets it right, the champion keeps the crown but no
   assert.strictEqual(ace.dunce, true, "champions can be dunces too");
   room.destroy();
 });
+
+test("host skip: waiting screens move on, questions end with the answers so far", async () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Guest", socketId: "s2" });
+  room.start("human-token-1");
+  assert.strictEqual(room.phase, "r1_intro");
+  assert.ok(room.skip("human-token-2").error, "only the host can skip");
+  assert.strictEqual(room.viewFor("human-token-2").canSkip, false);
+  assert.strictEqual(room.viewFor("human-token-1").canSkip, true);
+  assert.ok(room.skip("human-token-1").ok);
+  assert.strictEqual(room.phase, "r1_question", "intro skipped");
+  assert.strictEqual(room.viewFor("human-token-1").skipEndsQuestion, true);
+
+  room.answer("human-token-2", room.question.correct);
+  assert.ok(room.skip("human-token-1").ok);
+  assert.strictEqual(room.phase, "r1_reveal", "question ended early");
+  assert.ok(room.players.get("human-token-2").score >= 100, "answers given so far still count");
+  assert.strictEqual(room.reveal.results[room.players.get("human-token-1").id].result, "timeout");
+
+  room.pause("human-token-1");
+  assert.ok(room.skip("human-token-1").ok, "skipping works while paused");
+  assert.strictEqual(room.paused, false);
+  room.destroy();
+});
+
+test("host skip can't make the champion's jackpot decision for them", async () => {
+  const room2 = makeRoom();
+  room2.settings.qualifierQuestions = 3;
+  room2.settings.gridRounds = 1;
+  room2.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room2.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
+  room2.start("human-token-1");
+  await until(() => {
+    const p = room2.players.get("human-token-1");
+    if (["r1_question", "final_question"].includes(room2.phase) && !p.answer && room2.eligibleToAnswer(p)) {
+      room2.answer(p.token, room2.question.correct);
+    }
+    if (room2.phase === "grid_play") ["human-token-1", "human-token-2"].forEach((t) => room2.gridBank(t));
+    return room2.phase === "jackpot_decision";
+  });
+  assert.ok(room2.skip("human-token-1").error);
+  assert.strictEqual(room2.phase, "jackpot_decision");
+  room2.destroy();
+});

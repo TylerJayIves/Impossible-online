@@ -4,6 +4,7 @@ import { sfx } from "../lib/sound";
 const ICON_PATHS = {
   pause: "M8 5v14M16 5v14",
   play: "M7 5l12 7-12 7z",
+  skip: "M5 5l10 7-10 7zM18 5v14",
   sound: "M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11",
   mute: "M4 9v6h4l5 4V5L8 9H4zM16 9l5 6M21 9l-5 6",
   help: "M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 4M12 17h.01",
@@ -14,7 +15,7 @@ const ICON_PATHS = {
 
 /** Simple line icons, so the interface doesn't lean on emoji. */
 export function Icon({ name, className = "h-5 w-5" }) {
-  const fill = name === "play";
+  const fill = name === "play" || name === "skip";
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill={fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       {name === "help" && <circle cx="12" cy="12" r="9" />}

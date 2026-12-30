@@ -84,10 +84,19 @@ function Header({ state, game, me, onRules }) {
     await game.send("pause");
     sfx.click();
   };
+  const skip = async () => {
+    await game.send("skip");
+    sfx.whoosh();
+  };
   useEffect(() => {
     if (!isHost) return undefined;
     const onKey = (e) => {
-      if ((e.key !== "p" && e.key !== "P") || /input|textarea/i.test(e.target.tagName)) return;
+      if (/input|textarea/i.test(e.target.tagName)) return;
+      if (e.key === "n" || e.key === "N") {
+        if (state.canSkip) skip();
+        return;
+      }
+      if (e.key !== "p" && e.key !== "P") return;
       if (state.paused) game.send("resume");
       else if (canPause(state)) pause();
     };
@@ -114,6 +123,17 @@ function Header({ state, game, me, onRules }) {
           <button className="btn-secondary px-3 py-2 text-sm" onClick={pause} aria-label="Freeze the clock for everyone" title="Freeze the clock for everyone (P)">
             <Icon name="pause" className="h-4 w-4" />
             <span className="hidden sm:inline">Pause</span>
+          </button>
+        )}
+        {state.canSkip && (
+          <button
+            className="btn-secondary px-3 py-2 text-sm"
+            onClick={skip}
+            aria-label={state.skipEndsQuestion ? "End this question now" : "Skip to the next screen"}
+            title={state.skipEndsQuestion ? "End this question now (N)" : "Skip to the next screen (N)"}
+          >
+            <Icon name="skip" className="h-4 w-4" />
+            <span className="hidden sm:inline">{state.skipEndsQuestion ? "End now" : "Next"}</span>
           </button>
         )}
         <button className="btn-secondary px-3 py-2" onClick={toggle} aria-label={muted ? "Unmute" : "Mute"} title={muted ? "Unmute" : "Mute"}>

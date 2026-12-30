@@ -300,6 +300,29 @@ class Room {
     return { ok: true };
   }
 
+  /** Phases where players are still answering, so skipping means "end it now". */
+  static ANSWERING_PHASES = ["r1_question", "final_question", "jackpot_question", "grid_play", "grid_ask"];
+
+  canSkip() {
+    // The jackpot decision is the champion's to make, so the host can't skip it.
+    return !!this.phaseEnd && this.phase !== "jackpot_decision";
+  }
+
+  /**
+   * Host-only: end the current phase right away. On a waiting screen (intro,
+   * reveal, standings) it moves straight on; while players are answering it
+   * ends the question with the answers given so far.
+   */
+  skip(token) {
+    if (!this.isHost(token)) return { error: "Only the host can skip ahead." };
+    if (!this.canSkip()) return { error: "There's nothing to skip right now." };
+    if (Room.ANSWERING_PHASES.includes(this.phase)) {
+      this.addFeed(`${this.players.get(token).name} ended the question early`, "info");
+    }
+    this.runPhaseEnd();
+    return { ok: true };
+  }
+
   botTimeout(fn, ms) {
     this.botTimers.push(setTimeout(fn, ms));
   }
@@ -1334,6 +1357,8 @@ class Room {
       settingLimits: SETTING_LIMITS,
       paces: PACES.map((value, i) => ({ value, name: PACE_NAMES[i] })),
       paused: !!this.paused,
+      canSkip: !!me && me.id === this.hostId && this.canSkip(),
+      skipEndsQuestion: Room.ANSWERING_PHASES.includes(this.phase),
       pausedRemaining: this.paused ? this.pausedRemaining : null,
       pot: this.pot,
       progress: {
