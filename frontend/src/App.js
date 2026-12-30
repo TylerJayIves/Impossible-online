@@ -193,7 +193,7 @@ export default function App() {
               </div>
             </div>
             <div className="space-y-4">
-              <Scoreboard state={state} me={me} />
+              <Scoreboard state={state} me={me} game={game} />
               <AudienceBoard state={state} me={me} />
               <Feed feed={state.feed} />
             </div>

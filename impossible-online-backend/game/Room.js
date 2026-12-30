@@ -126,6 +126,7 @@ class Room {
     this.timer = null;
     this.botTimers = [];
     this.lobbyRemovalTimers = new Map();
+    this.removedTokens = new Set(); // players the host kicked; they can't rejoin this room
     this.createdAt = Date.now();
     this.lastActivity = Date.now();
     this.feedSeq = 0;
@@ -392,6 +393,7 @@ class Room {
   // ───────────────────────────── players ─────────────────────────────
 
   join({ token, name, socketId }) {
+    if (this.removedTokens.has(token)) return { error: "The host removed you from this game." };
     const existing = this.players.get(token);
     if (existing) {
       existing.socketId = socketId;
@@ -453,16 +455,26 @@ class Room {
     this.changed();
   }
 
-  removePlayer(token) {
+  removePlayer(token, { quiet = false } = {}) {
     const p = this.players.get(token);
     if (!p) return;
     this.players.delete(token);
-    if (this.phase !== "lobby" && p.status === "playing") {
+    if (!quiet && this.phase !== "lobby" && p.status === "playing") {
       this.addFeed(`${p.name} left the game`, "bad");
     }
     this.pickHost();
     this.checkAllDone();
+    this.crownIfLastStanding();
     this.changed();
+  }
+
+  /** If someone leaving the Final leaves one player standing, that player wins. */
+  crownIfLastStanding() {
+    if (this.phase.startsWith("final") && this.playing().length === 1 && this.phaseEnd) {
+      const last = this.playing()[0];
+      this.phaseEnd = () => this.crownChampion(last);
+      this.endPhaseSoon();
+    }
   }
 
   leave(token) {
@@ -481,10 +493,7 @@ class Room {
       }
       this.pickHost();
       this.checkAllDone();
-      if (this.phase.startsWith("final") && this.playing().length === 1 && this.phaseEnd) {
-        this.phaseEnd = () => this.crownChampion(this.playing()[0]);
-        this.endPhaseSoon();
-      }
+      this.crownIfLastStanding();
       this.changed();
     }
   }
@@ -544,12 +553,17 @@ class Room {
     return { ok: true };
   }
 
+  /** Host-only: remove a player, in the lobby or mid-game. They can't rejoin this room. */
   kick(token, targetId) {
-    if (!this.isHost(token) || this.phase !== "lobby") return { error: "Only the host can remove players." };
+    if (!this.isHost(token)) return { error: "Only the host can remove players." };
     const target = this.byId(targetId);
     if (!target || target.id === this.hostId) return { error: "Can't remove that player." };
-    this.removePlayer(target.token);
-    return { ok: true, kickedSocketId: target.socketId };
+    if (target.id === this.champion) return { error: "You can't remove the champion." };
+    const socketId = target.socketId;
+    this.removedTokens.add(target.token);
+    if (this.phase !== "lobby") this.addFeed(`${target.name} was removed by the host`, "bad");
+    this.removePlayer(target.token, { quiet: true });
+    return { ok: true, kickedSocketId: socketId };
   }
 
   start(token) {

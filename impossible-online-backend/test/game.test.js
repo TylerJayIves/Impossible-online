@@ -542,3 +542,62 @@ test("host skip can't make the champion's jackpot decision for them", async () =
   assert.strictEqual(room2.phase, "jackpot_decision");
   room2.destroy();
 });
+
+test("kick: the host can remove players mid-game, and they can't rejoin", async () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Troll", socketId: "s2" });
+  room.join({ token: "human-token-3", name: "Cal", socketId: "s3" });
+  room.start("human-token-1");
+  await until(() => room.phase === "r1_question");
+  const troll = room.players.get("human-token-2");
+  assert.ok(room.kick("human-token-3", troll.id).error, "only the host can kick");
+  assert.ok(room.kick("human-token-1", room.players.get("human-token-1").id).error, "the host can't kick themselves");
+  const res = room.kick("human-token-1", troll.id);
+  assert.ok(res.ok);
+  assert.strictEqual(res.kickedSocketId, "s2");
+  assert.ok(!room.players.has("human-token-2"));
+  assert.ok(room.feed.some((f) => f.text === "Troll was removed by the host"));
+  assert.match(room.join({ token: "human-token-2", name: "Troll", socketId: "s9" }).error, /removed you/);
+
+  // The remaining players carry on: both answering ends the question.
+  room.answer("human-token-1", room.question.correct);
+  room.answer("human-token-3", room.question.correct);
+  await until(() => room.phase === "r1_reveal");
+  room.destroy();
+});
+
+test("kick: someone removed in the lobby can't rejoin either", () => {
+  const room = makeRoom();
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Troll", socketId: "s2" });
+  assert.ok(room.kick("human-token-1", room.players.get("human-token-2").id).ok);
+  assert.match(room.join({ token: "human-token-2", name: "Troll again", socketId: "s3" }).error, /removed you/);
+  room.destroy();
+});
+
+test("kick: removing a finalist can crown the last one standing; the champion can't be kicked", async () => {
+  const room = makeRoom();
+  room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
+  room.join({ token: "human-token-3", name: "Cal", socketId: "s3" });
+  room.start("human-token-1");
+  await until(() => {
+    if (room.phase === "grid_play") ["human-token-1", "human-token-2", "human-token-3"].forEach((t) => room.gridBank(t));
+    return room.phase === "final_question";
+  });
+  // The host knocks themselves out with an impossible answer, then removes the others one by one.
+  room.answer("human-token-1", room.question.impossible);
+  room.answer("human-token-2", room.question.correct);
+  room.answer("human-token-3", room.question.correct);
+  await until(() => room.phase === "final_question" && room.finalIndex === 2);
+  assert.strictEqual(room.players.get("human-token-1").status, "out");
+  room.kick("human-token-1", room.players.get("human-token-3").id);
+  await until(() => room.phase === "jackpot_decision");
+  const bea = room.players.get("human-token-2");
+  assert.strictEqual(room.champion, bea.id, "last one standing is crowned");
+  assert.match(room.kick("human-token-1", bea.id).error, /champion/);
+  room.destroy();
+});

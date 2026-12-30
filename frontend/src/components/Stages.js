@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Avatar, Lives, Tag, Timer, money } from "./common";
+import { Avatar, Icon, Lives, Tag, Timer, money } from "./common";
 
 const INTROS = {
   r1_intro: {
@@ -222,7 +222,13 @@ export function GameOver({ state, game, me }) {
   );
 }
 
-export function Scoreboard({ state, me }) {
+export function Scoreboard({ state, me, game }) {
+  const isHost = me?.id === state.hostId;
+  const kick = async (p) => {
+    if (!window.confirm(`Remove ${p.name} from this game? They won't be able to rejoin this room.`)) return;
+    const res = await game.send("kick", { playerId: p.id });
+    if (res.error) window.alert(res.error);
+  };
   const showAnswered = ["r1_question", "final_question", "jackpot_question", "grid_ask"].includes(state.phase);
   const rank = (p) => (p.id === state.champion ? 3 : p.status === "playing" ? 2 : p.status === "out" ? 1 : 0);
   const list = [...state.players].sort((a, b) => rank(b) - rank(a) || b.score - a.score);
@@ -265,6 +271,16 @@ export function Scoreboard({ state, me }) {
             {p.status === "spectator" && <span className="text-[10px] font-bold uppercase text-white/50">Audience</span>}
             {!p.connected && <Tag title="Disconnected">Offline</Tag>}
             <span className="w-12 text-right font-display text-sm tabular-nums">{p.score}</span>
+            {isHost && game && p.id !== me?.id && p.id !== state.champion && (
+              <button
+                className="-mr-1 rounded-lg p-1 text-white/30 transition hover:bg-neon-red/15 hover:text-neon-red"
+                onClick={() => kick(p)}
+                aria-label={`Remove ${p.name} from the game`}
+                title={`Remove ${p.name}`}
+              >
+                <Icon name="close" className="h-3.5 w-3.5" />
+              </button>
+            )}
           </li>
         ))}
       </ul>
