@@ -143,7 +143,7 @@ export default function Lobby({ state, game, me }) {
         <div className="mt-auto pt-6">
           {error && <p className="mb-3 text-center text-neon-red">{error}</p>}
           {isHost ? (
-            <button className="btn-primary w-full py-4 text-2xl animate-glow" disabled={contestants.length < 2} onClick={() => act("startGame")}>
+            <button data-host="start" className="btn-primary w-full py-4 text-2xl animate-glow" disabled={contestants.length < 2} onClick={() => act("startGame")}>
               Start the show
             </button>
           ) : (

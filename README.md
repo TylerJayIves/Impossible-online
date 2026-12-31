@@ -35,6 +35,14 @@ npm run dev:client
 
 Open http://localhost:3000, host a game, then join from another tab (or add bots). Each browser tab is a separate player.
 
+### Playtesting
+
+`npm run playtest` builds the app, then plays a whole game in real browsers, with a host on a laptop, two phones (360×640 and 390×844) and two bots, and reports what broke. It takes about two minutes. Use `npm run playtest:quick` to skip the build, and add `-- --headed` to watch.
+
+It checks things that should hold whatever the rounds look like: no browser errors, the game never gets stuck and reaches the results, every screen starts at the top on phones, nothing covers a button players need, the host's Next / End now buttons work, and removing a bot and a phone player mid-game works. Buttons that need scrolling on a phone are listed as notes. Screenshots of every screen on every device go to `playtest/results/latest/index.html`.
+
+It doesn't follow a script of rounds: on every screen, each device taps whatever the game marks as playable. **When you add a button players can tap, give it a `data-play` attribute** (host-only controls get `data-host`) and the playtest will use it. The first time, run `npm install` in the repo root (and `npx playwright install chromium` if you don't have Chromium for Playwright).
+
 ### Production
 
 ```bash

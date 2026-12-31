@@ -129,6 +129,7 @@ function Header({ state, game, me, onRules }) {
           <button
             className="btn-secondary px-3 py-2 text-sm"
             onClick={skip}
+            data-host="next"
             aria-label={state.skipEndsQuestion ? "End this question now" : "Skip to the next screen"}
             title={state.skipEndsQuestion ? "End this question now (N)" : "Skip to the next screen (N)"}
           >

@@ -160,6 +160,7 @@ export default function GridStage({ state, game, me }) {
           return (
             <button
               key={t.text}
+              data-play="tile"
               onClick={() => onTile(i)}
               disabled={!clickable}
               className={`relative flex min-h-[3.75rem] flex-col items-center justify-center rounded-xl border-2 p-1.5 text-center text-[13px] font-bold leading-tight transition sm:aspect-[16/9] sm:min-h-0 sm:rounded-2xl sm:p-2 sm:text-lg disabled:cursor-default ${tileClass(t)}`}
@@ -199,7 +200,7 @@ export default function GridStage({ state, game, me }) {
             </div>
           </div>
           {mine.status === "playing" && (
-            <button className="btn-gold px-4 py-2.5 text-base sm:px-5 sm:py-3 sm:text-lg" onClick={bank} disabled={busy}>
+            <button data-play="bank" className="btn-gold px-4 py-2.5 text-base sm:px-5 sm:py-3 sm:text-lg" onClick={bank} disabled={busy}>
               Bank {money(mine.found * 100)}
             </button>
           )}

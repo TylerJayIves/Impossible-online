@@ -187,6 +187,7 @@ export default function QuestionStage({ state, game, me }) {
             <button
               key={opt}
               disabled={!canAnswer || !!selected || isReveal}
+              data-play="answer"
               onClick={() => choose(opt)}
               className={`relative flex min-h-[64px] items-center gap-4 rounded-2xl border-2 px-4 py-3 text-left text-lg font-bold transition sm:text-xl disabled:cursor-default ${cls}`}
             >

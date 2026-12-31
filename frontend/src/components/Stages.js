@@ -136,10 +136,10 @@ export function JackpotDecision({ state, game, me }) {
       </p>
       {isChamp ? (
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          <button className="btn-secondary py-5 text-xl" disabled={busy} onClick={() => decide(false)}>
+          <button data-play="take" className="btn-secondary py-5 text-xl" disabled={busy} onClick={() => decide(false)}>
             Take {money(state.pot)} and keep the crown
           </button>
-          <button className="btn-gold py-5 text-xl animate-glow" disabled={busy} onClick={() => decide(true)}>
+          <button data-play="gamble" className="btn-gold py-5 text-xl animate-glow" disabled={busy} onClick={() => decide(true)}>
             Go for {money(state.settings.jackpot)}
           </button>
         </div>
@@ -207,7 +207,7 @@ export function GameOver({ state, game, me }) {
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {isHost ? (
-          <button className="btn-primary px-8 text-xl" onClick={again}>
+          <button data-host="play-again" className="btn-primary px-8 text-xl" onClick={again}>
             Play again
           </button>
         ) : (
@@ -274,6 +274,8 @@ export function Scoreboard({ state, me, game }) {
             {isHost && game && p.id !== me?.id && p.id !== state.champion && (
               <button
                 className="-mr-1 rounded-lg p-1 text-white/30 transition hover:bg-neon-red/15 hover:text-neon-red"
+                data-host="kick"
+                data-player-name={p.name}
                 onClick={() => kick(p)}
                 aria-label={`Remove ${p.name} from the game`}
                 title={`Remove ${p.name}`}
