@@ -120,36 +120,37 @@ export function JackpotDecision({ state, game, me }) {
     await game.send("jackpotDecision", { gamble });
   };
   return (
-    <div className="panel border-neon-gold/40 p-6 text-center sm:p-10 animate-fadeIn">
+    // On phones the buttons come straight after the pot; the explanation moves below them (order-last).
+    <div className="panel flex flex-col border-neon-gold/40 p-4 text-center sm:block sm:p-10 animate-fadeIn">
       <div className="label animate-pop">Champion</div>
-      <h2 className="mt-3 font-display text-3xl text-neon-gold sm:text-5xl title-glow">{champ?.name} is the champion!</h2>
-      <p className="mt-6 text-lg text-white/80">
+      <h2 className="mt-2 font-display text-2xl text-neon-gold sm:mt-3 sm:text-5xl title-glow">{champ?.name} is the champion!</h2>
+      <p className="mt-3 text-base text-white/80 sm:mt-6 sm:text-lg">
         {isChamp ? "You" : champ?.name} can walk away with the prize pot of
       </p>
-      <div className="my-2 font-display text-6xl text-white">{money(state.pot)}</div>
-      <p className="text-lg text-white/80">
+      <div className="my-1 font-display text-5xl text-white sm:my-2 sm:text-6xl">{money(state.pot)}</div>
+      <p className="text-base text-white/80 sm:text-lg">
         …or gamble on one hard question for <b className="text-neon-gold">{money(state.settings.jackpot)}</b>.
       </p>
-      <p className="mx-auto mt-3 max-w-lg rounded-2xl bg-neon-pink/10 px-4 py-3 text-white/85">
+      <p className="order-last mx-auto mt-4 max-w-lg rounded-2xl bg-neon-pink/10 px-4 py-3 text-sm text-white/85 sm:mt-3 sm:text-base">
         <b className="text-neon-pink">The crown is on the line.</b> Everyone else answers the jackpot question too. If{" "}
         {isChamp ? "you get" : `${champ?.name} gets`} it wrong, the fastest correct answer steals the crown.
       </p>
       {isChamp ? (
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          <button data-play="take" className="btn-secondary py-5 text-xl" disabled={busy} onClick={() => decide(false)}>
+        <div className="mt-4 grid gap-2 sm:mt-8 sm:grid-cols-2 sm:gap-3">
+          <button data-play="take" className="btn-secondary py-3.5 text-lg sm:py-5 sm:text-xl" disabled={busy} onClick={() => decide(false)}>
             Take {money(state.pot)} and keep the crown
           </button>
-          <button data-play="gamble" className="btn-gold py-5 text-xl animate-glow" disabled={busy} onClick={() => decide(true)}>
+          <button data-play="gamble" className="btn-gold py-3.5 text-lg animate-glow sm:py-5 sm:text-xl" disabled={busy} onClick={() => decide(true)}>
             Go for {money(state.settings.jackpot)}
           </button>
         </div>
       ) : (
-        <p className="mt-8 animate-pulse text-xl font-bold text-white/70">
+        <p className="mt-5 animate-pulse text-lg font-bold text-white/70 sm:mt-8 sm:text-xl">
           Waiting for {champ?.name} to decide…
           {me?.status === "out" && <span className="mt-1 block text-base font-medium text-neon-cyan">If they gamble, get ready to steal!</span>}
         </p>
       )}
-      <Timer className="mx-auto mt-8 max-w-xs" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} tick={isChamp} />
+      <Timer className="mx-auto mt-4 w-full max-w-xs sm:mt-8" endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} tick={isChamp} />
       {isChamp && <p className="mt-2 text-sm text-white/50">If time runs out you keep the pot.</p>}
     </div>
   );

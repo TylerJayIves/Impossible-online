@@ -13,15 +13,16 @@ function FinalField({ state, me }) {
     (a, b) => (b.status === "playing") - (a.status === "playing") || b.lives - a.lives || b.score - a.score
   );
   return (
-    <div className="mb-5">
-      <div className="mb-2 text-xs font-bold uppercase tracking-widest text-white/50">
+    <div className="mb-3 sm:mb-5">
+      <div className="mb-1.5 text-[11px] font-bold uppercase tracking-widest text-white/50 sm:mb-2 sm:text-xs">
         {standing.length} of {inFinal.length} still standing
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {/* One sideways-scrolling row on phones, so a big Final doesn't push the answers off screen. */}
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0">
         {sorted.map((p) => (
           <div
             key={p.id}
-            className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${p.id === me?.id ? "bg-neon-cyan/10 ring-1 ring-neon-cyan/40" : "bg-white/5"} ${
+            className={`flex max-w-[11rem] shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 sm:max-w-none ${p.id === me?.id ? "bg-neon-cyan/10 ring-1 ring-neon-cyan/40" : "bg-white/5"} ${
               p.status !== "playing" ? "opacity-40 grayscale" : ""
             }`}
           >
@@ -160,16 +161,16 @@ export default function QuestionStage({ state, game, me }) {
   }
 
   return (
-    <div className={`panel p-5 sm:p-8 animate-fadeIn ${kind === "jackpot" ? "border-neon-gold/50 shadow-neon-gold/20" : ""}`}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm font-bold uppercase tracking-widest">{heading}</div>
+    <div className={`panel p-4 sm:p-8 animate-fadeIn ${kind === "jackpot" ? "border-neon-gold/50 shadow-neon-gold/20" : ""}`}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-widest sm:mb-4 sm:text-sm">{heading}</div>
       {kind === "final" && <FinalField state={state} me={me} />}
       {!isReveal && <Timer endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} tick={canAnswer && !selected} />}
 
-      <h2 key={question.text} className="my-6 text-center text-2xl font-extrabold leading-snug sm:text-4xl animate-fadeIn">
+      <h2 key={question.text} className="my-4 text-center text-xl font-extrabold leading-snug sm:my-6 sm:text-4xl animate-fadeIn">
         {question.text}
       </h2>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:gap-3">
         {question.options.map((opt, i) => {
           const isCorrect = isReveal && opt === reveal?.correct;
           const isImpossible = isReveal && opt === reveal?.impossible;
@@ -189,7 +190,7 @@ export default function QuestionStage({ state, game, me }) {
               disabled={!canAnswer || !!selected || isReveal}
               data-play="answer"
               onClick={() => choose(opt)}
-              className={`relative flex min-h-[64px] items-center gap-4 rounded-2xl border-2 px-4 py-3 text-left text-lg font-bold transition sm:text-xl disabled:cursor-default ${cls}`}
+              className={`relative flex min-h-[56px] items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left text-base font-bold transition sm:min-h-[64px] sm:gap-4 sm:px-4 sm:py-3 sm:text-xl disabled:cursor-default ${cls}`}
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/30 font-display text-base text-white/70">
                 {LETTERS[i]}
