@@ -38,12 +38,18 @@ class RoomRegistry {
     return this.rooms.get(String(code || "").toUpperCase().trim());
   }
 
-  /** Sends every connected player their own personalised snapshot. */
+  /** Sends every connected player their own personalised snapshot, and any stream views the public one. */
   broadcast(room) {
     if (!this.io) return;
     for (const p of room.players.values()) {
       if (p.socketId) this.io.to(p.socketId).emit("state", room.viewFor(p.token));
     }
+    const streamChannel = RoomRegistry.streamChannel(room.code);
+    if (this.io.sockets.adapter.rooms.get(streamChannel)?.size) this.io.to(streamChannel).emit("state", room.viewForStream());
+  }
+
+  static streamChannel(code) {
+    return `stream:${code}`;
   }
 
   sweep() {

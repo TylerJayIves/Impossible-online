@@ -182,13 +182,15 @@ export default function QuestionStage({ state, game, me }) {
             else if (isImpossible) cls = "border-neon-pink bg-neon-pink/20 shadow-[0_0_24px_rgba(255,46,136,.4)]";
             else cls = "border-white/5 bg-white/5 opacity-60";
           } else if (isMine) cls = "border-neon-gold bg-neon-gold/20 ring-4 ring-neon-gold/30";
-          else if (!canAnswer || selected) cls = "border-white/5 bg-stage-800/60 opacity-70";
+          // Dim the options you can't pick, except on the stream view, where viewers just watch.
+          else if ((!canAnswer || selected) && !state.stream) cls = "border-white/5 bg-stage-800/60 opacity-70";
 
           return (
             <button
               key={opt}
               disabled={!canAnswer || !!selected || isReveal}
               data-play="answer"
+              data-mine={isMine || undefined}
               onClick={() => choose(opt)}
               className={`relative flex min-h-[56px] items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left text-base font-bold transition sm:min-h-[64px] sm:gap-4 sm:px-4 sm:py-3 sm:text-xl disabled:cursor-default ${cls}`}
             >

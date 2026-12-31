@@ -125,6 +125,17 @@ io.on("connection", (socket) => {
   hostAction("predictJackpot", ({ room, token }, { gamble }) => room.predictJackpot(token, !!gamble));
   hostAction("jackpotDecision", ({ room, token }, { gamble }) => room.jackpotDecision(token, !!gamble));
 
+  // The host's stream view: read-only, spoiler-free, and not a player.
+  socket.on("watchRoom", ({ code, key } = {}, ack) => {
+    const room = rooms.get(code);
+    if (!room || !room.isStreamKey(key)) return reply(ack, { error: "This stream link has expired. Open a new one from the game." });
+    socket.data.watching = room.code;
+    socket.join(RoomRegistry.streamChannel(room.code));
+    socket.join(room.code); // for emoji reactions
+    reply(ack, { ok: true });
+    socket.emit("state", room.viewForStream());
+  });
+
   socket.on("react", ({ emoji } = {}, ack) => {
     const c = ctx();
     reply(ack, { ok: true });

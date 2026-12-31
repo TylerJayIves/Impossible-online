@@ -161,6 +161,7 @@ export default function GridStage({ state, game, me }) {
             <button
               key={t.text}
               data-play="tile"
+              data-mine={t.picked || t.answeredByMe || undefined}
               onClick={() => onTile(i)}
               disabled={!clickable}
               className={`relative flex min-h-[3.75rem] flex-col items-center justify-center rounded-xl border-2 p-1.5 text-center text-[13px] font-bold leading-tight transition sm:aspect-[16/9] sm:min-h-0 sm:rounded-2xl sm:p-2 sm:text-lg disabled:cursor-default ${tileClass(t)}`}

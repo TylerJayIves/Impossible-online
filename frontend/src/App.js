@@ -2,13 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { useGame } from "./lib/useGame";
 import { isMuted, setMuted, sfx } from "./lib/sound";
 import Home from "./components/Home";
-import Lobby from "./components/Lobby";
-import QuestionStage from "./components/QuestionStage";
-import GridStage from "./components/GridStage";
-import { Feed, GameOver, JackpotDecision, Reactions, RoundIntro, Scoreboard, Summary } from "./components/Stages";
+import Stage from "./components/Stage";
+import { Feed, Reactions, Scoreboard } from "./components/Stages";
 import { AudienceBoard, AudienceCards } from "./components/Audience";
 import { Icon, Logo, PaceSelector } from "./components/common";
 import { HowToPlay } from "./components/Tutorial";
+import { openStreamView } from "./lib/stream";
 
 /** Plays sound effects as the show moves through its phases. */
 function useSoundCues(state, me) {
@@ -119,6 +118,18 @@ function Header({ state, game, me, onRules }) {
       <div className="flex items-center gap-2">
         <span className="hidden rounded-full bg-white/10 px-3 py-1.5 font-display text-sm tracking-widest text-neon-gold sm:inline">{state.code}</span>
         {!game.connected && <span className="rounded-full bg-neon-red/20 px-3 py-1.5 text-sm text-neon-red animate-pulse">Reconnecting…</span>}
+        {isHost && state.streamKey && (
+          <button
+            data-host="stream"
+            className="btn-secondary px-3 py-2 text-sm"
+            onClick={() => openStreamView(state)}
+            aria-label="Open the stream view"
+            title="Open a spoiler-free view of the game to capture in OBS"
+          >
+            <Icon name="cast" className="h-4 w-4" />
+            <span className="hidden lg:inline">Stream view</span>
+          </button>
+        )}
         {isHost && canPause(state) && (
           <button className="btn-secondary px-3 py-2 text-sm" onClick={pause} aria-label="Freeze the clock for everyone" title="Freeze the clock for everyone (P)">
             <Icon name="pause" className="h-4 w-4" />
@@ -151,17 +162,6 @@ function Header({ state, game, me, onRules }) {
   );
 }
 
-function Stage({ state, game, me }) {
-  const props = { state, game, me };
-  const { phase } = state;
-  if (phase === "lobby") return <Lobby {...props} />;
-  if (phase.endsWith("_intro")) return <RoundIntro {...props} />;
-  if (phase === "r1_summary" || phase === "grid_summary") return <Summary {...props} />;
-  if (phase.startsWith("grid_") && phase !== "grid_intro" && phase !== "grid_summary") return <GridStage {...props} />;
-  if (phase === "jackpot_decision") return <JackpotDecision {...props} />;
-  if (phase === "game_over") return <GameOver {...props} />;
-  return <QuestionStage {...props} />;
-}
 
 export default function App() {
   const game = useGame();
