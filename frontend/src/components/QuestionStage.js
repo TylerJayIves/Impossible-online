@@ -119,14 +119,16 @@ export default function QuestionStage({ state, game, me }) {
     kind === "r1" ? (
       <>
         <span className="text-neon-cyan">Round 1 · Qualifier</span>
-        <span className="text-white/50">
+        <span className="flex items-center gap-2 text-white/50">
+          {question?.hard && <span className="rounded-full bg-neon-pink/15 px-2 py-0.5 text-[10px] text-neon-pink">Hard</span>}
           Question {state.progress.r1Index} of {state.progress.r1Total}
         </span>
       </>
     ) : kind === "final" ? (
       <>
         <span className="text-neon-pink">Round 3 · The Final</span>
-        <span className="text-white/50">
+        <span className="flex items-center gap-2 text-white/50">
+          {question?.hard && <span className="rounded-full bg-neon-pink/15 px-2 py-0.5 text-[10px] text-neon-pink">Hard</span>}
           Question {state.progress.finalIndex} · last one standing wins
         </span>
       </>

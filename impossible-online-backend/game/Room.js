@@ -782,10 +782,16 @@ class Room {
 
   // ───────────────────────────── Round 1: Qualifier ─────────────────────────────
 
+  /** The Qualifier gets harder as it goes: the last 40% of its questions are hard ones. */
+  static qualifierIsHard(index, total) {
+    return index > total - Math.round(total * 0.4);
+  }
+
   nextQualifier() {
     if (this.r1Index >= this.settings.qualifierQuestions) return this.qualifierSummary();
     this.r1Index++;
-    this.presentQuestion(this.bank.drawQualifier(this.usedQuestions));
+    const hard = Room.qualifierIsHard(this.r1Index, this.settings.qualifierQuestions);
+    this.presentQuestion(this.bank.drawQualifier(this.usedQuestions, hard ? { hard: true } : { notHard: true }));
     for (const p of this.list) {
       p.frozen = p.status === "playing" && p.freezeNext;
       p.freezeNext = false;
