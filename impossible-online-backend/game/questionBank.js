@@ -134,10 +134,15 @@ class QuestionBank {
     return { qualifiers: this.qualifiers.length, grids: this.grids.length, source: this.source };
   }
 
-  /** Draws a question the room hasn't seen yet. `used` is a Set owned by the room. */
-  drawQualifier(used, { hard = false } = {}) {
-    let pool = this.qualifiers.filter((q) => !used.has(q.id) && (!hard || q.hard));
-    if (!pool.length && hard) pool = this.qualifiers.filter((q) => !used.has(q.id));
+  /**
+   * Draws a question the room hasn't seen yet. `used` is a Set owned by the room.
+   * `hard`: only hard questions. `notHard`: only ordinary ones. Either falls back
+   * to any fresh question once that kind runs out.
+   */
+  drawQualifier(used, { hard = false, notHard = false } = {}) {
+    const wanted = (q) => (hard ? q.hard : notHard ? !q.hard : true);
+    let pool = this.qualifiers.filter((q) => !used.has(q.id) && wanted(q));
+    if (!pool.length && (hard || notHard)) pool = this.qualifiers.filter((q) => !used.has(q.id));
     if (!pool.length) {
       // Out of fresh questions: forget history and start again.
       this.qualifiers.forEach((q) => used.delete(q.id));
