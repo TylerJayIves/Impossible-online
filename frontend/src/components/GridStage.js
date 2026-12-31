@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { sfx } from "../lib/sound";
 import { Avatar, Stamp, Timer, money } from "./common";
+import { FlagButton, FlagReasons, useFlagMenu } from "./Flag";
 
 const STATUS_LABEL = {
   playing: { text: "Hunting", cls: "text-neon-cyan" },
@@ -21,6 +22,7 @@ export default function GridStage({ state, game, me }) {
   const { grid, phase, players, reveal } = state;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const flagMenu = useFlagMenu(state);
   const isPlay = phase === "grid_play";
   const isAsk = phase === "grid_ask";
   const isReveal = phase === "grid_reveal";
@@ -105,10 +107,12 @@ export default function GridStage({ state, game, me }) {
         <span className="text-neon-gold">
           Round 2 · The Grid · {isPlay ? "Part 1: Find the impossible" : isAsk ? "Part 2: Find the answer" : "Results"}
         </span>
-        <span className="text-white/50">
+        <span className="flex items-center gap-2 text-white/50">
           Grid {state.progress.gridIndex} of {state.progress.gridTotal}
+          <FlagButton state={state} open={flagMenu.open} onOpen={flagMenu.toggle} />
         </span>
       </div>
+      {flagMenu.open && <FlagReasons state={state} game={game} onDone={flagMenu.close} />}
       {!isReveal && (
         <Timer
           endsAt={state.phaseEndsAt}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { sfx } from "../lib/sound";
 import { Avatar, Lives, Stamp, Timer, money } from "./common";
 import { TONE_STYLES, resultMessage } from "../lib/resultMessages";
+import { FlagButton, FlagReasons, useFlagMenu } from "./Flag";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -88,6 +89,7 @@ export default function QuestionStage({ state, game, me }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const flagMenu = useFlagMenu(state);
   if (!question) return null;
 
   const choose = async (opt) => {
@@ -162,7 +164,11 @@ export default function QuestionStage({ state, game, me }) {
 
   return (
     <div className={`panel p-4 sm:p-8 animate-fadeIn ${kind === "jackpot" ? "border-neon-gold/50 shadow-neon-gold/20" : ""}`}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-widest sm:mb-4 sm:text-sm">{heading}</div>
+      <div className="mb-3 flex items-center gap-2 sm:mb-4">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-widest sm:text-sm">{heading}</div>
+        <FlagButton state={state} open={flagMenu.open} onOpen={flagMenu.toggle} />
+      </div>
+      {flagMenu.open && <FlagReasons state={state} game={game} onDone={flagMenu.close} />}
       {kind === "final" && <FinalField state={state} me={me} />}
       {!isReveal && <Timer endsAt={state.phaseEndsAt} duration={state.phaseDuration} now={game.now} pausedLeft={state.paused ? state.pausedRemaining : null} tick={canAnswer && !selected} />}
 

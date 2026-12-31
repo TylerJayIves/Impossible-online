@@ -8,6 +8,7 @@
  * Options (after `--`, e.g. `npm run playtest -- --headed`):
  *   --headed       show the browser windows
  *   --games N      play N games in a row (default 1)
+ *   --bots N       bots to add (default 2; 9 makes a full 12-player game)
  *   --url URL      play against a running server, e.g. the live site,
  *                  instead of starting one here
  *
@@ -55,7 +56,7 @@ const DEVICES = [
   { name: "Ana", role: "phone", viewport: { width: 360, height: 640 }, mobile: true }, // small Android
   { name: "Ben", role: "phone", viewport: { width: 390, height: 844 }, mobile: true, kickMe: true }, // iPhone 12-15
 ];
-const BOTS = 2;
+const BOTS = Math.min(9, Math.max(0, Number(opt("bots", 2)) || 0));
 const STUCK_MS = 90000; // a screen that lasts longer than this means the game is stuck
 const GAME_MS = 15 * 60000;
 
@@ -131,7 +132,7 @@ async function playGame(browser, url, gameNo, report) {
   let last = null;
   let since = Date.now();
   let actedThisScreen = new Map();
-  let usedNext = 0, usedEndNow = 0, kickedBot = false, kickedPhone = false;
+  let usedNext = 0, usedEndNow = 0, kickedBot = false, kickedPhone = false, flagged = 0;
   const start = Date.now();
 
   while (Date.now() - start < GAME_MS) {
@@ -165,7 +166,8 @@ async function playGame(browser, url, gameNo, report) {
       const bank = visible.filter((_, i) => kinds[i] === "bank");
       const target = bank.length && (n >= 3 || !others.length) ? bank[0] : others.length ? pick(others) : null;
       if (!target) continue;
-      await target.click({ timeout: 1000 }).catch(() => {});
+      const clicked = await target.click({ timeout: 1000 }).then(() => true).catch(() => false);
+      if (clicked && (await target.getAttribute("data-play").catch(() => null)) === "flag") flagged++;
       actedThisScreen.set(dev, n + 1);
     }
 
@@ -241,6 +243,11 @@ async function playGame(browser, url, gameNo, report) {
   }
   if (!kickedPhone) warn(`didn't get to remove ${DEVICES.find((d) => d.kickMe).name}: they were never on the host's scoreboard with a remove button`);
 
+  if (last === "game_over" && flagged) {
+    // Players flagged questions, so the host's results screen should list them.
+    const list = await host.page.waitForSelector("[data-host=copy-flags]", { timeout: 3000 }).catch(() => null);
+    check(!!list, `players flagged questions (${flagged} taps), and the host's results screen lists them`);
+  }
   if (last === "game_over") {
     await host.page.click("[data-host=play-again]").catch(() => {});
     const lobby = await host.page.waitForSelector('main[data-phase="lobby"]', { timeout: 5000 }).catch(() => null);

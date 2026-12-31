@@ -116,6 +116,7 @@ io.on("connection", (socket) => {
     return { ok: res.ok, error: res.error };
   });
   hostAction("answer", ({ room, token }, { choice }) => room.answer(token, choice));
+  hostAction("flagQuestion", ({ room, token }, { reason }) => room.flagQuestion(token, reason));
   hostAction("gridPick", ({ room, token }, { index }) => room.gridPick(token, index));
   hostAction("gridBank", ({ room, token }) => room.gridBank(token));
   hostAction("gridAnswer", ({ room, token }, { index }) => room.gridAnswer(token, index));
