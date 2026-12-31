@@ -100,8 +100,8 @@ export default function GridStage({ state, game, me }) {
   };
 
   return (
-    <div className="panel p-5 sm:p-8 animate-fadeIn">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm font-bold uppercase tracking-widest">
+    <div className="panel p-4 sm:p-8 animate-fadeIn">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs font-bold uppercase tracking-widest sm:mb-4 sm:text-sm">
         <span className="text-neon-gold">
           Round 2 · The Grid · {isPlay ? "Part 1: Find the impossible" : isAsk ? "Part 2: Find the answer" : "Results"}
         </span>
@@ -119,8 +119,8 @@ export default function GridStage({ state, game, me }) {
         />
       )}
 
-      <div className="my-5 text-center">
-        <h2 className="text-2xl font-extrabold leading-snug sm:text-4xl">
+      <div className="my-3 text-center sm:my-5">
+        <h2 className="text-xl font-extrabold leading-snug sm:text-4xl">
           {grid.lead}
           {grid.ask && (
             <span key={grid.ask} className="block text-neon-cyan animate-fadeIn">
@@ -128,14 +128,26 @@ export default function GridStage({ state, game, me }) {
             </span>
           )}
         </h2>
+        {/* Phones get a one-line version so the whole grid fits on screen; the full rules are in How to play. */}
         {isPlay && (
-          <p className="mt-3 text-white/70">
+          <p className="mt-2 text-sm text-white/70 sm:hidden">
+            Tap the <b className="text-neon-pink">{grid.impossibleCount} impossible</b> answers · <b className="text-neon-gold">£100</b> each · a possible
+            one busts you
+          </p>
+        )}
+        {isAsk && (
+          <p className="mt-2 text-sm text-white/70 sm:hidden">
+            Pick the <b className="text-neon-gold">one right answer</b> for +{ANSWER_BONUS} and {money(ANSWER_BONUS)}
+          </p>
+        )}
+        {isPlay && (
+          <p className="mt-3 hidden text-white/70 sm:block">
             Find the <b className="text-neon-pink">{grid.impossibleCount} impossible</b> answers: the ones that could never finish
             this question. Each is worth <b className="text-neon-gold">£100</b>. Hit a possible one and you <b>bust</b>.
           </p>
         )}
         {isAsk && (
-          <p className="mt-3 text-white/70">
+          <p className="mt-3 hidden text-white/70 sm:block">
             Now pick the <b className="text-neon-gold">one correct answer</b> for +{ANSWER_BONUS} points and{" "}
             <b className="text-neon-gold">{money(ANSWER_BONUS)}</b> to the pot. Watch out for impossible answers you didn't find!
           </p>
@@ -148,9 +160,10 @@ export default function GridStage({ state, game, me }) {
           return (
             <button
               key={t.text}
+              data-play="tile"
               onClick={() => onTile(i)}
               disabled={!clickable}
-              className={`relative flex aspect-[4/3] flex-col items-center justify-center rounded-2xl border-2 p-2 text-center text-sm font-bold leading-tight transition sm:aspect-[16/9] sm:text-lg disabled:cursor-default ${tileClass(t)}`}
+              className={`relative flex min-h-[3.75rem] flex-col items-center justify-center rounded-xl border-2 p-1.5 text-center text-[13px] font-bold leading-tight transition sm:aspect-[16/9] sm:min-h-0 sm:rounded-2xl sm:p-2 sm:text-lg disabled:cursor-default ${tileClass(t)}`}
             >
               <span>{t.text}</span>
               {isReveal && t.why && <span className="mt-1 text-[10px] font-medium leading-tight text-white/70 sm:text-xs">{t.why}</span>}
@@ -175,18 +188,19 @@ export default function GridStage({ state, game, me }) {
         })}
       </div>
 
+      {/* Sticky on phones, so Bank is always within reach. */}
       {mine && isPlay && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/5 p-4">
+        <div className="sticky bottom-2 z-20 mt-3 flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-stage-900/95 p-3 shadow-xl backdrop-blur sm:static sm:mt-5 sm:border-0 sm:bg-white/5 sm:p-4 sm:shadow-none">
           <div>
             <div className="label">Found</div>
-            <div className="font-display text-2xl">
+            <div className="font-display text-xl sm:text-2xl">
               <span className="text-neon-pink">{mine.found}</span>
               <span className="text-white/40"> / {grid.impossibleCount}</span>
               <span className="ml-3 text-neon-gold">{money(mine.found * 100)}</span>
             </div>
           </div>
           {mine.status === "playing" && (
-            <button className="btn-gold text-lg" onClick={bank} disabled={busy}>
+            <button data-play="bank" className="btn-gold px-4 py-2.5 text-base sm:px-5 sm:py-3 sm:text-lg" onClick={bank} disabled={busy}>
               Bank {money(mine.found * 100)}
             </button>
           )}

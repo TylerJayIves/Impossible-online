@@ -7,6 +7,7 @@ const POINTS = { gridCall: 100, jackpotCall: 100 };
 function PickButton({ player, selected, disabled, onClick, extra }) {
   return (
     <button
+      data-play="predict"
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selected}
@@ -148,10 +149,10 @@ export function AudienceCards({ state, game }) {
             </div>
             {aud.canJackpotCall ? (
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn-secondary py-2 text-sm" onClick={() => send("predictJackpot", { gamble: false })}>
+                <button data-play="predict" className="btn-secondary py-2 text-sm" onClick={() => send("predictJackpot", { gamble: false })}>
                   Takes the money
                 </button>
-                <button className="btn-secondary py-2 text-sm" onClick={() => send("predictJackpot", { gamble: true })}>
+                <button data-play="predict" className="btn-secondary py-2 text-sm" onClick={() => send("predictJackpot", { gamble: true })}>
                   Gambles
                 </button>
               </div>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Avatar, Lives, Tag, Timer, money } from "./common";
+import { Avatar, Icon, Lives, Tag, Timer, money } from "./common";
 
 const INTROS = {
   r1_intro: {
@@ -136,10 +136,10 @@ export function JackpotDecision({ state, game, me }) {
       </p>
       {isChamp ? (
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          <button className="btn-secondary py-5 text-xl" disabled={busy} onClick={() => decide(false)}>
+          <button data-play="take" className="btn-secondary py-5 text-xl" disabled={busy} onClick={() => decide(false)}>
             Take {money(state.pot)} and keep the crown
           </button>
-          <button className="btn-gold py-5 text-xl animate-glow" disabled={busy} onClick={() => decide(true)}>
+          <button data-play="gamble" className="btn-gold py-5 text-xl animate-glow" disabled={busy} onClick={() => decide(true)}>
             Go for {money(state.settings.jackpot)}
           </button>
         </div>
@@ -207,7 +207,7 @@ export function GameOver({ state, game, me }) {
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {isHost ? (
-          <button className="btn-primary px-8 text-xl" onClick={again}>
+          <button data-host="play-again" className="btn-primary px-8 text-xl" onClick={again}>
             Play again
           </button>
         ) : (
@@ -222,7 +222,13 @@ export function GameOver({ state, game, me }) {
   );
 }
 
-export function Scoreboard({ state, me }) {
+export function Scoreboard({ state, me, game }) {
+  const isHost = me?.id === state.hostId;
+  const kick = async (p) => {
+    if (!window.confirm(`Remove ${p.name} from this game? They won't be able to rejoin this room.`)) return;
+    const res = await game.send("kick", { playerId: p.id });
+    if (res.error) window.alert(res.error);
+  };
   const showAnswered = ["r1_question", "final_question", "jackpot_question", "grid_ask"].includes(state.phase);
   const rank = (p) => (p.id === state.champion ? 3 : p.status === "playing" ? 2 : p.status === "out" ? 1 : 0);
   const list = [...state.players].sort((a, b) => rank(b) - rank(a) || b.score - a.score);
@@ -265,6 +271,18 @@ export function Scoreboard({ state, me }) {
             {p.status === "spectator" && <span className="text-[10px] font-bold uppercase text-white/50">Audience</span>}
             {!p.connected && <Tag title="Disconnected">Offline</Tag>}
             <span className="w-12 text-right font-display text-sm tabular-nums">{p.score}</span>
+            {isHost && game && p.id !== me?.id && p.id !== state.champion && (
+              <button
+                className="-mr-1 rounded-lg p-1 text-white/30 transition hover:bg-neon-red/15 hover:text-neon-red"
+                data-host="kick"
+                data-player-name={p.name}
+                onClick={() => kick(p)}
+                aria-label={`Remove ${p.name} from the game`}
+                title={`Remove ${p.name}`}
+              >
+                <Icon name="close" className="h-3.5 w-3.5" />
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -291,7 +309,11 @@ export function Feed({ feed }) {
 
 const EMOJIS = ["👏", "😱", "😂", "🔥", "🤯", "💀"];
 
-export function Reactions({ game, players }) {
+// Screens where the reaction bar would sit on top of answers on a phone.
+const ANSWERING = ["r1_question", "final_question", "jackpot_question", "grid_play", "grid_ask", "jackpot_decision"];
+
+export function Reactions({ game, players, phase }) {
+  const hideOnPhones = ANSWERING.includes(phase);
   return (
     <>
       <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 h-0">
@@ -302,7 +324,11 @@ export function Reactions({ game, players }) {
           </span>
         ))}
       </div>
-      <div className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-stage-900/90 p-1.5 shadow-xl backdrop-blur">
+      <div
+        className={`fixed bottom-3 left-1/2 z-40 -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-stage-900/90 p-1.5 shadow-xl backdrop-blur ${
+          hideOnPhones ? "hidden sm:flex" : "flex"
+        }`}
+      >
         {EMOJIS.map((e) => (
           <button key={e} className="h-10 w-10 rounded-full text-2xl transition hover:scale-125 hover:bg-white/10 active:scale-95" onClick={() => game.send("react", { emoji: e })} aria-label={`React ${e}`}>
             {e}

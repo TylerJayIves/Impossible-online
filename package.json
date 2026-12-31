@@ -9,9 +9,14 @@
     "start": "npm start --prefix impossible-online-backend",
     "dev:server": "npm run dev --prefix impossible-online-backend",
     "dev:client": "npm start --prefix frontend",
-    "test": "npm test --prefix impossible-online-backend && CI=true npm test --prefix frontend -- --watchAll=false"
+    "test": "npm test --prefix impossible-online-backend && CI=true npm test --prefix frontend -- --watchAll=false",
+    "playtest": "npm run build && node playtest/run.js",
+    "playtest:quick": "node playtest/run.js"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
   }
 }
