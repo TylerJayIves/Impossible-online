@@ -1,6 +1,42 @@
 import React, { useState } from "react";
 import { Avatar, Icon, PaceSelector, Tag } from "./common";
 import { HowToPlay, NewPlayerNudge } from "./Tutorial";
+import { openStreamView, streamUrl } from "../lib/stream";
+
+/** Host-only: how to stream the game without showing your own answers. */
+function StreamCard({ state }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(streamUrl(state));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.prompt("Copy the stream view link:", streamUrl(state));
+    }
+  };
+  return (
+    <div className="mt-4 rounded-2xl border border-neon-cyan/20 bg-neon-cyan/5 p-4">
+      <div className="flex items-center gap-2 font-bold">
+        <Icon name="cast" className="h-5 w-5 text-neon-cyan" /> Streaming this game?
+      </div>
+      <p className="mt-1 text-sm text-white/70">
+        Put the <b>stream view</b> on stream instead of this tab. It shows the game and the join code, but never anyone's answers before the reveal, so
+        you can play here off camera.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button data-host="stream" className="btn-secondary px-3 py-2 text-sm" onClick={() => openStreamView(state)}>
+          Open stream view
+        </button>
+        <button className="btn-secondary px-3 py-2 text-sm" onClick={copy} title="Paste into an OBS Browser Source (1920×1080)">
+          <Icon name="link" className="h-4 w-4" />
+          {copied ? "Link copied" : "Copy link for OBS"}
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-white/50">Keep the link to yourself: anyone with it can watch the game, though they can't play or control it.</p>
+    </div>
+  );
+}
 
 function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled }) {
   return (
@@ -140,6 +176,7 @@ export default function Lobby({ state, game, me }) {
           />
           <PaceSelector state={state} game={game} disabled={!isHost} />
         </div>
+        {isHost && state.streamKey && <StreamCard state={state} />}
         <div className="mt-auto pt-6">
           {error && <p className="mb-3 text-center text-neon-red">{error}</p>}
           {isHost ? (

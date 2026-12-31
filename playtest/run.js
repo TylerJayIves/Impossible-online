@@ -18,6 +18,11 @@
  * get a `data-play` marker. The only things it relies on are the
  * `main[data-phase]` attribute, the lobby, and a final "game_over" screen.
  *
+ * The host also opens the stream view (the `data-host="stream"` button), and
+ * every screen of it is checked for spoilers: it must never contain an
+ * element marked `data-mine`, which the game puts on anything showing a
+ * player's own pick.
+ *
  * Results (screenshots of every screen on every device, and a report) go to
  * playtest/results/latest/. Open index.html there to flick through them.
  * Exits with code 1 if any check fails.
@@ -85,6 +90,7 @@ async function playGame(browser, url, gameNo, report) {
     devices.push(dev);
   }
   const host = devices[0];
+  let stream = null;
   const phaseOf = (dev) => dev.page.getAttribute("main[data-phase]", "data-phase", { timeout: 500 }).catch(() => null);
 
   // Lobby: host creates the room, the phones join and scroll down like a real player would.
@@ -99,10 +105,28 @@ async function playGame(browser, url, gameNo, report) {
     await dev.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   }
   for (let i = 0; i < BOTS; i++) await host.page.click("text=Add a bot");
+
+  // The host opens the stream view, as they would before going live.
+  const popup = host.page.waitForEvent("popup", { timeout: 5000 }).catch(() => null);
+  await host.page.click("[data-host=stream]").catch(() => {});
+  const streamPage = await popup;
+  check(!!streamPage, "the host can open the stream view");
+  if (streamPage) {
+    await streamPage.setViewportSize({ width: 1920, height: 1080 });
+    streamPage.on("pageerror", (e) => report.errors.push(`Stream view: ${e.message}`));
+    streamPage.on("console", (m) => m.type() === "error" && report.errors.push(`Stream view: ${m.text()}`));
+    const ok = await streamPage.waitForSelector('main[data-phase="lobby"]', { timeout: 8000 }).catch(() => null);
+    check(!!ok, "the stream view connects and shows the lobby");
+    const text = ok ? await streamPage.textContent("main") : "";
+    check(text.includes(code), "the stream view shows the room code so viewers can join");
+    await sleep(400);
+    await streamPage.screenshot({ path: path.join(OUT, `${GAMES > 1 ? `g${gameNo}-` : ""}lobby-Stream.png`) });
+    stream = { name: "Stream", role: "stream", page: streamPage, label: "Stream view (1920x1080)", spoilers: [], screens: 0 };
+  }
   await host.page.click('[data-host="start"]');
   check((await host.page.waitForSelector('main:not([data-phase="lobby"])', { timeout: 5000 }).catch(() => null)) !== null, "the host can start the game");
 
-  const screens = []; // [{phase, at}]
+  const screens = ["lobby"]; // phases in order
   const shot = new Set();
   let last = null;
   let since = Date.now();
@@ -118,7 +142,7 @@ async function playGame(browser, url, gameNo, report) {
       last = phase;
       since = Date.now();
       actedThisScreen = new Map();
-      await screenChecks(devices.filter((d) => !d.gone), phase, { check, warn, shot, tag });
+      await screenChecks(devices.filter((d) => !d.gone).concat(stream ? [stream] : []), phase, { check, warn, shot, tag });
     }
     if (phase === "game_over") break;
     if (Date.now() - since > STUCK_MS) {
@@ -143,6 +167,13 @@ async function playGame(browser, url, gameNo, report) {
       if (!target) continue;
       await target.click({ timeout: 1000 }).catch(() => {});
       actedThisScreen.set(dev, n + 1);
+    }
+
+    // Spoilers: while everyone plays, the stream view must never show anyone's pick.
+    if (stream) {
+      const mine = await stream.page.$$eval("[data-mine]", (els) => els.map((e) => e.textContent.trim().slice(0, 30))).catch(() => []);
+      if (mine.length) stream.spoilers.push(`"${phase}": ${mine.join(", ")}`);
+      if (!stream.hostShowedOwnPick && (await host.page.$("[data-mine]"))) stream.hostShowedOwnPick = true;
     }
 
     // Host moderation, once each per game: remove a bot, then later a phone player.
@@ -185,11 +216,14 @@ async function playGame(browser, url, gameNo, report) {
       const ending = /end/i.test(label);
       // While players answer, give them a moment first.
       if (!ending || waited > 3000) {
-        await next.click().catch(() => {});
-        const moved = await host.page.waitForFunction((p) => document.querySelector("main")?.dataset.phase !== p, phase, { timeout: 3000 }).then(() => true).catch(() => false);
+        const clickError = await next.click({ timeout: 2000 }).then(() => null).catch((e) => e.message.split("\n")[0]);
+        const moved = await host.page.waitForFunction((p) => document.querySelector("main")?.dataset.phase !== p, phase, { timeout: 5000 }).then(() => true).catch(() => false);
         if (ending) usedEndNow++;
         else usedNext++;
-        if (!moved) check(false, `the host's ${ending ? "End now" : "Next"} button didn't move on from "${phase}"`);
+        if (!moved) {
+          const still = await host.page.$("[data-host=next]");
+          check(false, `the host's ${ending ? "End now" : "Next"} button didn't move on from "${phase}" (${clickError ? `click failed: ${clickError}` : "click went through"}; button ${still ? "still showing" : "gone"})`);
+        }
       }
     }
     await sleep(250);
@@ -199,6 +233,12 @@ async function playGame(browser, url, gameNo, report) {
   check(usedNext > 0, `the host's Next button moved the game on (${usedNext} times)`);
   check(usedEndNow > 0, `the host's End now button ended a question (${usedEndNow} times)`);
   check(kickedBot, "a bot was removed mid-game");
+  if (stream) {
+    check(stream.screens >= screens.length - 2, `the stream view followed the game (${stream.screens} of ${screens.length} screens)`);
+    check(!stream.spoilers.length, `the stream view never showed anyone's pick${stream.spoilers.length ? ": " + stream.spoilers.slice(0, 4).join("; ") : ""}`);
+    check(stream.hostShowedOwnPick, "the spoiler check works: the host's own tab showed their pick at least once");
+    check(!stream.buttons, `the stream view has nothing to tap${stream.buttons ? ` (${stream.buttons})` : ""}`);
+  }
   if (!kickedPhone) warn(`didn't get to remove ${DEVICES.find((d) => d.kickMe).name}: they were never on the host's scoreboard with a remove button`);
 
   if (last === "game_over") {
@@ -218,6 +258,14 @@ async function screenChecks(devices, phase, { check, warn, shot, tag }) {
       if (!shown) return;
       await sleep(400); // let animations settle
       const key = `${tag}${phase}-${dev.name}`;
+      if (dev.role === "stream") {
+        dev.screens++;
+        // A stream can't be scrolled, so everything has to fit in the window.
+        const [h, vh] = await dev.page.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]);
+        if (h > vh + 2) warn(`${dev.label}: "${phase}" is ${h - vh}px taller than the window, so viewers miss the bottom`);
+        const tappable = await dev.page.$$eval("[data-play]:not([disabled]), [data-host]", (els) => els.length);
+        if (tappable) dev.buttons = `${tappable} on "${phase}"`;
+      }
       if (!shot.has(key)) {
         shot.add(key);
         await dev.page.screenshot({ path: path.join(OUT, `${key}.png`) }).catch(() => {});
@@ -253,13 +301,13 @@ function writeContactSheet(screensByGame) {
   screensByGame.forEach((screens, gi) => {
     const tag = GAMES > 1 ? `g${gi + 1}-` : "";
     for (const phase of [...new Set(screens)]) {
-      const cells = DEVICES.map((d) => `${tag}${phase}-${d.name}.png`)
+      const cells = [...DEVICES.map((d) => d.name), "Stream"].map((n) => `${tag}${phase}-${n}.png`)
         .map((f) => (files.includes(f) ? `<a href="${f}"><img src="${f}" loading="lazy"></a>` : `<div class="none">not shown</div>`))
         .join("");
       rows.push(`<h2>${GAMES > 1 ? `Game ${gi + 1}: ` : ""}${phase}</h2><div class="row">${cells}</div>`);
     }
   });
-  const head = DEVICES.map((d) => `<span>${d.name} · ${d.viewport.width}×${d.viewport.height}</span>`).join("");
+  const head = DEVICES.map((d) => `<span>${d.name} · ${d.viewport.width}×${d.viewport.height}</span>`).join("") + "<span>Stream view · 1920×1080</span>";
   fs.writeFileSync(
     path.join(OUT, "index.html"),
     `<!doctype html><meta charset="utf-8"><title>Playtest screens</title><style>

@@ -601,3 +601,38 @@ test("kick: removing a finalist can crown the last one standing; the champion ca
   assert.match(room.kick("human-token-1", bea.id).error, /champion/);
   room.destroy();
 });
+
+test("stream view: only the host gets the key, and it never shows anyone's picks", async () => {
+  const room = makeRoom();
+  room.settings.gridRounds = 1;
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
+  const key = room.viewFor("human-token-1").streamKey;
+  assert.ok(key && key.length >= 16, "the host gets a stream key");
+  assert.strictEqual(room.viewFor("human-token-2").streamKey, null, "other players don't");
+  assert.strictEqual(room.viewForStream().streamKey, null, "the stream view doesn't carry it either");
+  assert.ok(room.isStreamKey(key));
+  assert.ok(!room.isStreamKey("wrong") && !room.isStreamKey(undefined) && !room.isStreamKey(key.replace(/./, "x")));
+
+  room.start("human-token-1");
+  await until(() => room.phase === "r1_question");
+  room.answer("human-token-1", room.question.correct);
+  let s = room.viewForStream();
+  assert.strictEqual(s.youId, null);
+  assert.strictEqual(s.myAnswer, null, "the host's answer isn't on the stream");
+  assert.strictEqual(s.canAnswer, false);
+  assert.strictEqual(s.audience, null);
+  assert.ok(!JSON.stringify(s.players).includes(room.question.correct), "no player's choice leaks through the scoreboard");
+  assert.strictEqual(s.players.find((p) => p.name === "Host").answered, true, "it can still show who has answered");
+
+  await until(() => {
+    if (room.phase === "r1_question") ["human-token-1", "human-token-2"].forEach((t) => room.answer(t, room.question.correct));
+    return room.phase === "grid_play";
+  });
+  const tile = room.grid.tiles.findIndex((t) => t.impossible);
+  room.gridPick("human-token-1", tile);
+  s = room.viewForStream();
+  assert.ok(s.grid.tiles.every((t) => !t.picked && t.impossible === null), "the host's grid picks aren't on the stream");
+  assert.strictEqual(s.grid.mine, null);
+  room.destroy();
+});

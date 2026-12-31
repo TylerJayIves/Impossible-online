@@ -5,6 +5,7 @@ const ICON_PATHS = {
   pause: "M8 5v14M16 5v14",
   play: "M7 5l12 7-12 7z",
   skip: "M5 5l10 7-10 7zM18 5v14",
+  cast: "M3 8V6a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2h-6M3 12a8 8 0 018 8M3 16a4 4 0 014 4M3 20h.01",
   sound: "M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11",
   mute: "M4 9v6h4l5 4V5L8 9H4zM16 9l5 6M21 9l-5 6",
   help: "M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 4M12 17h.01",
@@ -45,7 +46,7 @@ export function Tag({ children, tone = "muted", title }) {
     gold: "bg-neon-gold/15 text-neon-gold",
   };
   return (
-    <span title={title} className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tones[tone]}`}>
+    <span title={title} className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tones[tone]}`}>
       {children}
     </span>
   );

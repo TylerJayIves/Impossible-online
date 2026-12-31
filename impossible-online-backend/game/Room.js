@@ -112,6 +112,8 @@ function cleanName(name) {
 class Room {
   constructor({ code, bank, onChange, timingScale = 1 }) {
     this.code = code;
+    // Secret for the host's stream view link. Only the host's snapshot carries it.
+    this.streamKey = crypto.randomBytes(12).toString("base64url");
     this.bank = bank;
     this.onChange = onChange || (() => {});
     this.timings = Object.fromEntries(
@@ -1372,6 +1374,7 @@ class Room {
       paces: PACES.map((value, i) => ({ value, name: PACE_NAMES[i] })),
       paused: !!this.paused,
       canSkip: !!me && me.id === this.hostId && this.canSkip(),
+      streamKey: me && me.id === this.hostId ? this.streamKey : null,
       skipEndsQuestion: Room.ANSWERING_PHASES.includes(this.phase),
       pausedRemaining: this.paused ? this.pausedRemaining : null,
       pot: this.pot,
@@ -1426,5 +1429,20 @@ class Room {
     };
   }
 }
+
+/**
+ * What the stream view shows: the game as seen by nobody in particular, so no
+ * player's picks or answers appear before the reveal. Only public data is in
+ * a snapshot built without a player (see viewFor).
+ */
+Room.prototype.viewForStream = function viewForStream() {
+  return { ...this.viewFor(null), stream: true };
+};
+
+/** Checks a stream link's key, in constant time. */
+Room.prototype.isStreamKey = function isStreamKey(key) {
+  if (typeof key !== "string" || key.length !== this.streamKey.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(key), Buffer.from(this.streamKey));
+};
 
 module.exports = { Room, DEFAULT_SETTINGS, BASE_TIMINGS, FINAL_MAX_QUESTIONS, MAX_LIVES, PACES, AUDIENCE, cleanName };
