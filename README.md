@@ -41,7 +41,7 @@ Open http://localhost:3000, host a game, then join from another tab (or add bots
 
 ### Playtesting
 
-`npm run playtest` builds the app, then plays a whole game in real browsers, with a host on a laptop, two phones (360×640 and 390×844) and two bots, and reports what broke. It takes about two minutes. Use `npm run playtest:quick` to skip the build, and add `-- --headed` to watch.
+`npm run playtest` builds the app, then plays a whole game in real browsers, with a host on a laptop, two phones (360×640 and 390×844) and two bots, and reports what broke. It takes about two minutes. Use `npm run playtest:quick` to skip the build. Options go after `--`: `--headed` to watch, `--bots 9` for a full 12-player game, `--games 3` to play several in a row, `--url https://…` to play against a running server. A mistyped option stops it straight away with an error, rather than quietly running a different test.
 
 It checks things that should hold whatever the rounds look like: no browser errors, the game never gets stuck and reaches the results, every screen starts at the top on phones, nothing covers a button players need, the host's Next / End now buttons work, and removing a bot and a phone player mid-game works. Buttons that need scrolling on a phone are listed as notes. Screenshots of every screen on every device go to `playtest/results/latest/index.html`.
 

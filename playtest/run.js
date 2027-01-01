@@ -31,14 +31,38 @@
 const fs = require("fs");
 const path = require("path");
 
-const args = process.argv.slice(2);
-const opt = (name, fallback) => {
-  const i = args.indexOf(`--${name}`);
-  return i === -1 ? fallback : args[i + 1];
-};
-const HEADED = args.includes("--headed");
-const GAMES = Number(opt("games", 1)) || 1;
-const REMOTE = opt("url", null);
+/**
+ * Reads the options, and stops straight away on anything it doesn't
+ * understand, so a typo like `--bot 9` can't quietly run a different test.
+ */
+function readOptions(argv) {
+  const usage = "Usage: npm run playtest -- [--headed] [--games N] [--bots N] [--url URL]";
+  const fail = (msg) => {
+    console.error(`${msg}\n${usage}`);
+    process.exit(2);
+  };
+  const number = (name, value, min, max) => {
+    const n = Number(value);
+    if (value === undefined || !Number.isInteger(n) || n < min || n > max) fail(`--${name} needs a whole number from ${min} to ${max} (got "${value ?? ""}").`);
+    return n;
+  };
+  const o = { headed: false, games: 1, bots: 2, url: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--headed") o.headed = true;
+    else if (a === "--games") o.games = number("games", argv[++i], 1, 20);
+    else if (a === "--bots") o.bots = number("bots", argv[++i], 0, 9);
+    else if (a === "--url") {
+      o.url = argv[++i];
+      if (!/^https?:\/\/\S+$/.test(o.url || "")) fail(`--url needs a web address like https://example.com (got "${o.url ?? ""}").`);
+    } else fail(`Unknown option "${a}".`);
+  }
+  return o;
+}
+const OPTIONS = readOptions(process.argv.slice(2));
+const HEADED = OPTIONS.headed;
+const GAMES = OPTIONS.games;
+const REMOTE = OPTIONS.url;
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(__dirname, "results", "latest");
 
@@ -56,7 +80,7 @@ const DEVICES = [
   { name: "Ana", role: "phone", viewport: { width: 360, height: 640 }, mobile: true }, // small Android
   { name: "Ben", role: "phone", viewport: { width: 390, height: 844 }, mobile: true, kickMe: true }, // iPhone 12-15
 ];
-const BOTS = Math.min(9, Math.max(0, Number(opt("bots", 2)) || 0));
+const BOTS = OPTIONS.bots;
 const STUCK_MS = 90000; // a screen that lasts longer than this means the game is stuck
 const GAME_MS = 15 * 60000;
 
