@@ -11,7 +11,8 @@
     "dev:client": "npm start --prefix frontend",
     "test": "npm test --prefix impossible-online-backend && CI=true npm test --prefix frontend -- --watchAll=false",
     "playtest": "npm run build && node playtest/run.js",
-    "playtest:quick": "node playtest/run.js"
+    "playtest:quick": "node playtest/run.js",
+    "check-questions": "npm run check-questions --prefix impossible-online-backend"
   },
   "engines": {
     "node": ">=18"
