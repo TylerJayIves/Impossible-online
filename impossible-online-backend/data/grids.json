@@ -985,20 +985,6 @@
     "topic": "bowling"
   },
   {
-    "lead": "Which part of a hot-air balloon…",
-    "ask": "…is the fabric collar around the mouth that shields the flame from the wind?",
-    "correct": "Skirt",
-    "possible": ["Envelope", "Basket", "Burner"],
-    "impossible": {
-      "Propeller": "Hot-air balloons drift with the wind; they have no propeller",
-      "Wing": "Planes have wings; hot-air balloons don't",
-      "Rotor": "Helicopters have rotors; hot-air balloons don't",
-      "Aileron": "A control flap on a plane's wing, not a balloon part",
-      "Jet engine": "Jets have engines; hot-air balloons only have burners"
-    },
-    "topic": "balloons"
-  },
-  {
     "lead": "Which country that the equator passes through…",
     "ask": "…has the most people?",
     "correct": "Indonesia",

@@ -85,7 +85,7 @@ Players spot patterns fast. If the impossible answers *look* different, the ques
 
 Tag each new question and grid with a `topic` from `impossible-online-backend/data/topics.json`, for example `"topic": "science"`. Existing questions don't have one yet; tag them when you touch them.
 
-- **Non-USA:** the group plays internationally. Spread questions across countries and cultures in every topic, rather than treating "non-USA" as a topic of its own.
+- **Audience:** players are mainly in the **US and UK**. Most questions should be about things people there know well: their TV, films, music, sport, history and places. Questions from other countries are welcome as occasional flavour, around one in five, as long as a US or UK player could still get there by thinking.
 - **`modern`:** current-ish events go stale, so give each one a `"year"`: the year it was true, like `"year": 2026`. They'll be reviewed as they age.
 - **`everyday-quirks`:** surprising trivia about ordinary things. Write it fresh; never copy questions from other games or shows.
 - **`religion`, `gods` and `criminals`:** stay respectful and factual. Ask about beliefs and stories, never mock them. With real crimes, focus on the curious story, never on victims.
