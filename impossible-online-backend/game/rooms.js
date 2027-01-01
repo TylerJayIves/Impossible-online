@@ -4,8 +4,9 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I/O to avoid confusion
 const IDLE_ROOM_MS = 10 * 60 * 1000;
 
 class RoomRegistry {
-  constructor({ io, bank, timingScale = 1 }) {
+  constructor({ io, bank, flagStore = null, timingScale = 1 }) {
     this.io = io;
+    this.flagStore = flagStore;
     this.bank = bank;
     this.timingScale = timingScale;
     this.rooms = new Map();
@@ -29,6 +30,7 @@ class RoomRegistry {
       bank: this.bank,
       timingScale: this.timingScale,
       onChange: (r) => this.broadcast(r),
+      onFlag: (flag) => this.flagStore?.save(flag),
     });
     this.rooms.set(code, room);
     return room;

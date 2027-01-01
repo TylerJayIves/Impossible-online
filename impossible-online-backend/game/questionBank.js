@@ -126,7 +126,9 @@ class QuestionBank {
         `📚 Loaded ${db.qualifiers.length} questions and ${db.grids.length} grids from the database`
       );
     } catch (err) {
-      console.warn(`⚠️  Could not load questions from the database (${err.message}). Using built-in questions only.`);
+      // 42P01: the tables don't exist, e.g. a database used only for flagged questions.
+      if (err.code === "42P01") console.log("📚 No question tables in the database (run npm run db:seed to add them). Using built-in questions.");
+      else console.warn(`⚠️  Could not load questions from the database (${err.message}). Using built-in questions only.`);
     }
   }
 

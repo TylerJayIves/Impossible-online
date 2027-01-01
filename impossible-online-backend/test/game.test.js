@@ -636,3 +636,65 @@ test("stream view: only the host gets the key, and it never shows anyone's picks
   assert.strictEqual(s.grid.mine, null);
   room.destroy();
 });
+
+test("flagging: players flag a question at its reveal, and the host gets the session's list", async () => {
+  const room = makeRoom();
+  room.settings.qualifierQuestions = 3;
+  room.settings.gridRounds = 1;
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.join({ token: "human-token-2", name: "Bea", socketId: "s2" });
+  room.join({ token: "human-token-3", name: "Cal", socketId: "s3" });
+  room.addBot("human-token-1");
+  const log = console.log;
+  const logged = [];
+  console.log = (...a) => (a[0] === "[flag]" ? logged.push(a[1]) : log(...a));
+  try {
+    room.start("human-token-1");
+    await until(() => room.phase === "r1_question");
+    assert.strictEqual(room.viewFor("human-token-2").flag, null, "can't flag before the reveal");
+    assert.ok(room.flagQuestion("human-token-2", "too_easy").error);
+    room.skip("human-token-1");
+    assert.strictEqual(room.phase, "r1_reveal");
+    const text = room.question.text;
+    assert.ok(room.flagQuestion("human-token-2", "nonsense").error, "reasons are checked");
+    assert.ok(room.flagQuestion("human-token-2", "too_easy").ok);
+    assert.ok(room.flagQuestion("human-token-2", "not_impossible").ok, "flagging again changes the reason");
+    assert.ok(room.flagQuestion("human-token-3", "not_impossible").ok);
+    assert.strictEqual(room.viewFor("human-token-2").flag.mine, "not_impossible");
+    assert.strictEqual(room.viewFor("human-token-1").flag.mine, null);
+    const bot = [...room.players.values()].find((p) => p.isBot);
+    assert.ok(room.flagQuestion(bot.token, "too_easy").error, "bots don't flag");
+    assert.strictEqual(logged.length, 3, "each flag is logged");
+    assert.match(logged[0], new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").slice(0, 20)));
+    assert.strictEqual(room.viewForStream().flag, null, "the stream view can't flag");
+
+    // A grid can be flagged at its reveal too.
+    await until(() => {
+      if (room.phase === "r1_question" || room.phase === "final_question") room.skip("human-token-1");
+      if (room.phase === "grid_play") ["human-token-1", "human-token-2", "human-token-3"].forEach((t) => room.gridBank(t));
+      return room.phase === "grid_reveal";
+    });
+    assert.ok(room.flagQuestion("human-token-3", "wrong").ok);
+
+    // The host's list: only in the lobby and at game over, most-flagged first.
+    assert.strictEqual(room.viewFor("human-token-1").flagReport, null);
+    await until(() => {
+      if (["final_question", "jackpot_question", "jackpot_decision"].includes(room.phase)) room.skip("human-token-1");
+      return room.phase === "game_over";
+    });
+    const report = room.viewFor("human-token-1").flagReport;
+    assert.strictEqual(room.viewFor("human-token-2").flagReport, null, "only the host gets the list");
+    assert.strictEqual(report.length, 2);
+    assert.strictEqual(report[0].text, text);
+    assert.strictEqual(report[0].count, 2);
+    assert.deepStrictEqual(report[0].reasons, [{ reason: "not_impossible", label: "Impossible one isn't", names: ["Bea", "Cal"] }]);
+    assert.strictEqual(report[1].kind, "grid");
+    assert.strictEqual(report[1].impossible.length, 5);
+
+    room.playAgain("human-token-1");
+    assert.strictEqual(room.viewFor("human-token-1").flagReport.length, 2, "the list lasts across Play again");
+  } finally {
+    console.log = log;
+    room.destroy();
+  }
+});

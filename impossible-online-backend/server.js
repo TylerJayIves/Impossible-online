@@ -8,6 +8,8 @@ const { Server } = require("socket.io");
 const { pool } = require("./db");
 const { QuestionBank } = require("./game/questionBank");
 const { RoomRegistry } = require("./game/rooms");
+const { FlagStore } = require("./db/flags");
+const crypto = require("crypto");
 
 const PORT = process.env.PORT || 5000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "*";
@@ -22,10 +24,36 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: CLIENT_ORIGIN, methods: ["GET", "POST"] } });
 
 const bank = new QuestionBank();
-const rooms = new RoomRegistry({ io, bank, timingScale: TIMING_SCALE });
+const flagStore = new FlagStore(pool);
+const rooms = new RoomRegistry({ io, bank, flagStore, timingScale: TIMING_SCALE });
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, questions: bank.stats(), ...rooms.stats() });
+  res.json({ ok: true, questions: bank.stats(), flagStorage: flagStore.ready, ...rooms.stats() });
+});
+
+/**
+ * Every flagged question, for the /flags page and `npm run flags`. Needs the
+ * ADMIN_KEY set on the server, sent as "Authorization: Bearer <key>". Without
+ * an ADMIN_KEY, or without a database, this doesn't exist.
+ */
+const adminKey = () => process.env.ADMIN_KEY || "";
+const isAdmin = (req) => {
+  const sent = Buffer.from(String(req.get("authorization") || "").replace(/^Bearer\s+/i, ""));
+  const key = Buffer.from(adminKey());
+  return key.length > 0 && sent.length === key.length && crypto.timingSafeEqual(sent, key);
+};
+app.get("/api/flags", async (req, res) => {
+  if (!adminKey()) return res.status(404).json({ error: "Flag reports are switched off. Set ADMIN_KEY on the server to use them." });
+  if (!isAdmin(req)) return res.status(401).json({ error: "That admin key isn't right." });
+  if (!flagStore.ready) return res.status(503).json({ error: "No database is connected, so flags aren't being saved. Set DATABASE_URL on the server." });
+  const days = Number(req.query.days);
+  const since = days > 0 ? new Date(Date.now() - days * 86400000) : null;
+  try {
+    res.json({ flags: await flagStore.report({ since }) });
+  } catch (err) {
+    console.error("Flag report failed:", err.message);
+    res.status(500).json({ error: "Couldn't read the flags from the database." });
+  }
 });
 
 const isToken = (t) => typeof t === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(t);
@@ -116,6 +144,7 @@ io.on("connection", (socket) => {
     return { ok: res.ok, error: res.error };
   });
   hostAction("answer", ({ room, token }, { choice }) => room.answer(token, choice));
+  hostAction("flagQuestion", ({ room, token }, { reason }) => room.flagQuestion(token, reason));
   hostAction("gridPick", ({ room, token }, { index }) => room.gridPick(token, index));
   hostAction("gridBank", ({ room, token }) => room.gridBank(token));
   hostAction("gridAnswer", ({ room, token }, { index }) => room.gridAnswer(token, index));
@@ -165,7 +194,7 @@ if (fs.existsSync(buildDir)) {
 }
 
 async function main() {
-  if (pool) await bank.loadFromDatabase(pool);
+  if (pool) await Promise.all([bank.loadFromDatabase(pool), flagStore.init()]);
   const s = bank.stats();
   console.log(`📚 Question bank: ${s.qualifiers} questions, ${s.grids} grids (${s.source})`);
   server.listen(PORT, () => console.log(`🚀 Impossible Online server running on port ${PORT}`));
@@ -173,4 +202,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { app, server, io, rooms, bank };
+module.exports = { app, server, io, rooms, bank, flagStore };

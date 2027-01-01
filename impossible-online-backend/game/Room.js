@@ -90,6 +90,12 @@ const BOT_NAMES = ["Robo Rick", "Quizbot", "Ada", "Chip", "Sparky", "Turing", "N
 
 const QUESTION_PHASES = ["r1_question", "final_question", "jackpot_question"];
 const REVEAL_PHASES = ["r1_reveal", "final_reveal", "jackpot_reveal"];
+// Why a player can flag a question at its reveal.
+const FLAG_REASONS = {
+  not_impossible: "Impossible one isn't",
+  too_easy: "Too easy",
+  wrong: "Something's wrong",
+};
 
 const rand = (min, max) => min + Math.random() * (max - min);
 const shuffle = (arr) => {
@@ -110,10 +116,16 @@ function cleanName(name) {
 }
 
 class Room {
-  constructor({ code, bank, onChange, timingScale = 1 }) {
+  constructor({ code, bank, onChange, onFlag, timingScale = 1 }) {
     this.code = code;
     // Secret for the host's stream view link. Only the host's snapshot carries it.
     this.streamKey = crypto.randomBytes(12).toString("base64url");
+    // Questions players flagged at the reveal. Kept across Play again, so the
+    // host gets the whole session's list. Key: question id.
+    this.flags = new Map();
+    this.onFlag = onFlag || (() => {});
+    // Identifies this room's session in stored flags (room codes get reused).
+    this.gameId = crypto.randomUUID();
     this.bank = bank;
     this.onChange = onChange || (() => {});
     this.timings = Object.fromEntries(
@@ -301,6 +313,63 @@ class Room {
     this.addFeed(`${this.players.get(token).name} restarted the clock`, "info");
     this.changed();
     return { ok: true };
+  }
+
+  // ───────────────────────────── flagging questions ─────────────────────────────
+
+  /** The question or grid on its reveal screen right now, if any. */
+  flaggable() {
+    if (REVEAL_PHASES.includes(this.phase) && this.question) {
+      const q = this.question;
+      return { id: q.id, kind: "question", text: q.text, answer: q.correct, impossible: [q.impossible] };
+    }
+    if (this.phase === "grid_reveal" && this.grid) {
+      const g = this.grid;
+      return {
+        id: g.id,
+        kind: "grid",
+        // "Which chemical element…" + "…is liquid at room temperature?" reads as one question.
+        text: `${g.lead.replace(/(\u2026|\.\.\.)\s*$/, "")} ${g.ask.replace(/^\s*(\u2026|\.\.\.)/, "")}`,
+        answer: g.tiles.find((t) => t.correct)?.text,
+        impossible: g.tiles.filter((t) => t.impossible).map((t) => t.text),
+      };
+    }
+    return null;
+  }
+
+  /** A player flags the question on the reveal screen. One flag each; flagging again changes the reason. */
+  flagQuestion(token, reason) {
+    const p = this.players.get(token);
+    if (!p || p.isBot) return { error: "You're not in this game." };
+    if (!FLAG_REASONS[reason]) return { error: "Pick a reason." };
+    const q = this.flaggable();
+    if (!q) return { error: "You can flag a question while its answer is showing." };
+    if (!this.flags.has(q.id)) this.flags.set(q.id, { ...q, by: new Map() });
+    const entry = this.flags.get(q.id);
+    entry.by.set(p.id, { name: p.name, reason });
+    console.log("[flag]", JSON.stringify({ room: this.code, reason, by: p.name, kind: q.kind, id: q.id, text: q.text, answer: q.answer, impossible: q.impossible }));
+    this.onFlag({ ...q, reason, gameId: this.gameId, room: this.code, playerId: p.id, playerName: p.name });
+    this.changed();
+    return { ok: true };
+  }
+
+  /** The session's flagged questions, most-flagged first. Host only. */
+  flagReport() {
+    return [...this.flags.values()]
+      .map((f) => {
+        const reasons = {};
+        for (const { name, reason } of f.by.values()) (reasons[reason] = reasons[reason] || []).push(name);
+        return {
+          id: f.id,
+          kind: f.kind,
+          text: f.text,
+          answer: f.answer,
+          impossible: f.impossible,
+          count: f.by.size,
+          reasons: Object.entries(reasons).map(([reason, names]) => ({ reason, label: FLAG_REASONS[reason], names })),
+        };
+      })
+      .sort((a, b) => b.count - a.count);
   }
 
   /** Phases where players are still answering, so skipping means "end it now". */
@@ -1381,6 +1450,12 @@ class Room {
       paused: !!this.paused,
       canSkip: !!me && me.id === this.hostId && this.canSkip(),
       streamKey: me && me.id === this.hostId ? this.streamKey : null,
+      flag: (() => {
+        const q = me && !me.isBot ? this.flaggable() : null;
+        if (!q) return null;
+        return { reasons: FLAG_REASONS, mine: this.flags.get(q.id)?.by.get(me.id)?.reason || null };
+      })(),
+      flagReport: me && me.id === this.hostId && this.flags.size && ["lobby", "game_over"].includes(this.phase) ? this.flagReport() : null,
       skipEndsQuestion: Room.ANSWERING_PHASES.includes(this.phase),
       pausedRemaining: this.paused ? this.pausedRemaining : null,
       pot: this.pot,

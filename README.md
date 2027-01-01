@@ -15,6 +15,8 @@ A real-time multiplayer quiz game inspired by the BBC One show *Impossible*. Eve
 
 **Streaming:** hosts get a **Stream view** button (in the header, and a "Streaming this game?" card in the lobby). It opens a spoiler-free view of the game for OBS: the questions, timer, reveals, scoreboard, studio feed and emoji reactions, plus the join address and room code so chat can play along. It never shows anyone's answers or grid picks before the reveal, and has no buttons, so you can put it on stream and play in your own tab off camera. It scales to fill the window (an OBS Browser Source at 1920×1080 works best; use "Copy link for OBS"), and shrinks screens that would be too tall, since a stream can't scroll. The link (`/stream/CODE#key`) has a secret key that only the host gets; anyone with it can watch, but not play or control the game.
 
+**Flagging questions:** every reveal has a small **Flag** button at the top, so players can report a question on the spot: "Impossible one isn't", "Too easy" or "Something's wrong". The host sees the flagged questions (most-flagged first, with who flagged them and why) on the results screen and in the lobby, collected across every game in the room, and **Copy list** gives a checklist ready to paste into a GitHub issue. With a database connected, flags are also saved permanently, and the **/flags** page lists every flagged question across every game (see [Saving flagged questions](#saving-flagged-questions)). Each flag is also written to the server log as a `[flag]` line.
+
 **Audience predictions:** players knocked out of The Final, and anyone watching, keep playing for audience points on their own leaderboard. They can back a champion (100 for every rival still in the game when they pick, so early picks pay more), play along with every question (+50, or −50 for an impossible answer), call who finds the most impossible answers in each grid (+100) and call whether the champion takes the money or gambles (+100). The top scorer is named Best predictor.
 
 **How to play:** a 7-step interactive tour (the ? button, or the "New to Impossible?" prompt first-time players see on the home screen and in the lobby). Players try an example question and a mini grid rather than reading rules.
@@ -67,12 +69,26 @@ Every push to that branch redeploys automatically. On the free plan the server s
 | Variable | Purpose |
 |---|---|
 | `PORT` | Server port (default 5000) |
-| `DATABASE_URL` | Optional Postgres. Questions in it are **merged** with the built-in bank. Without it the game uses the built-in questions. |
+| `DATABASE_URL` | Optional Postgres. **Flagged questions** are saved to it permanently (the `question_flags` table is created on start), and any questions stored in it are **merged** with the built-in bank. Without it the game uses the built-in questions, and flags last only as long as the room. |
+| `ADMIN_KEY` | Secret for the **/flags** page (and `/api/flags`). Without it they're switched off. Use a long random value. |
 | `PGSSL` | `false` to disable SSL for remote databases |
 | `CLIENT_ORIGIN` | Restrict which site may connect (default: any) |
 | `TIMING_SCALE` | Multiply every timer, e.g. `0.3` for fast testing |
 
 For a frontend hosted separately from the server, build it with `REACT_APP_SERVER_URL=https://your-server`.
+
+### Saving flagged questions
+
+With a database connected, every flag is kept across games and restarts. To set it up on Render:
+
+1. **New → Postgres**, on the free plan, in the same region as the game.
+2. In the database's page, copy its **Internal Database URL**.
+3. In the game's web service, under **Environment**, add `DATABASE_URL` (that URL) and `ADMIN_KEY` (a long random secret), then save. The service redeploys.
+4. Check `/api/health` shows `"flagStorage": true`.
+
+Then open **/flags** on the site and enter the admin key to see every flagged question, most-flagged first, with **Copy list** for a GitHub issue. From your own computer, `DATABASE_URL=<External Database URL> npm run flags --prefix impossible-online-backend` prints the same list (add `-- --days 7` for the last week).
+
+The database tests run only when given a throwaway database: `TEST_DATABASE_URL=postgres://... npm test --prefix impossible-online-backend`. They drop and recreate the `question_flags` table, so never point them at the real one.
 
 ### Questions
 

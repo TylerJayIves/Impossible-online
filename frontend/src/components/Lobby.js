@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Avatar, Icon, PaceSelector, Tag } from "./common";
 import { HowToPlay, NewPlayerNudge } from "./Tutorial";
 import { openStreamView, streamUrl } from "../lib/stream";
+import { FlagReport } from "./Flag";
 
 /** Host-only: how to stream the game without showing your own answers. */
 function StreamCard({ state }) {
@@ -177,6 +178,7 @@ export default function Lobby({ state, game, me }) {
           <PaceSelector state={state} game={game} disabled={!isHost} />
         </div>
         {isHost && state.streamKey && <StreamCard state={state} />}
+        {isHost && <FlagReport state={state} />}
         <div className="mt-auto pt-6">
           {error && <p className="mb-3 text-center text-neon-red">{error}</p>}
           {isHost ? (

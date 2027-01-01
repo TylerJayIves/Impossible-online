@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Avatar, Icon, Lives, Tag, Timer, money } from "./common";
+import { FlagReport } from "./Flag";
 
 const INTROS = {
   r1_intro: {
@@ -219,6 +220,7 @@ export function GameOver({ state, game, me }) {
         </button>
       </div>
       {error && <p className="mt-3 text-center text-neon-red">{error}</p>}
+      <FlagReport state={state} />
     </div>
   );
 }

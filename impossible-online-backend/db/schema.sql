@@ -39,3 +39,21 @@ ALTER TABLE grid_questions ADD COLUMN IF NOT EXISTS impossible_reason_6 TEXT;
 ALTER TABLE grid_questions ADD COLUMN IF NOT EXISTS impossible_reason_7 TEXT;
 ALTER TABLE grid_questions ADD COLUMN IF NOT EXISTS impossible_reason_8 TEXT;
 ALTER TABLE grid_questions ADD COLUMN IF NOT EXISTS impossible_reason_9 TEXT;
+
+-- Questions players flagged at the reveal. The server creates this table by
+-- itself on start (see db/flags.js); it's here for reference.
+CREATE TABLE IF NOT EXISTS question_flags (
+  id BIGSERIAL PRIMARY KEY,
+  flagged_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  game_id TEXT NOT NULL,
+  room_code TEXT NOT NULL,
+  player_id TEXT NOT NULL,
+  player_name TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  question_text TEXT NOT NULL,
+  answer TEXT,
+  impossible TEXT[] NOT NULL DEFAULT '{}',
+  UNIQUE (game_id, question_id, player_id)
+);
