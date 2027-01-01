@@ -96,6 +96,9 @@ The database tests run only when given a throwaway database: `TEST_DATABASE_URL=
 
 * Built-in: `impossible-online-backend/data/questions.json` (qualifier, final and jackpot questions; mark harder ones `"hard": true` for the jackpot) and `data/grids.json` (two-part grids: `lead` + `ask`, 1 `correct`, 3 more `possible`, 5 `impossible` each with a reason shown at the reveal).
 * Database: `db/schema.sql` matches the original `questions` / `grid_questions` tables (plus an optional `hard` column). `npm run db:seed` copies the built-in questions into your database.
+* **Writing questions:** [`docs/QUESTION_GUIDE.md`](docs/QUESTION_GUIDE.md) has every rule for a good impossible answer and grid, with real examples from review feedback. Tag new questions with a `topic` from `data/topics.json`.
+* **Checking them:** `npm run check-questions` finds missing parts, wrong grid shapes, duplicates and formatting giveaways (like a shared "House" prefix on the impossible tiles). Errors fail `npm test`; add `-- --strict` to fail on warnings too.
+* **The question-writer agent:** in Claude Code, ask for it by name, e.g. *"Use the question-writer agent to write 10 questions about baking"* or *"…to fix these flagged questions: (paste the Copy list)"*. It follows the guide, runs the checker, lists any facts it wasn't sure of, and leaves the changes for you to review. It's defined in `.claude/agents/question-writer.md`.
 
 ## Project layout
 
