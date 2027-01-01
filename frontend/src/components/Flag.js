@@ -76,15 +76,16 @@ function reportText(report) {
     .map((f) => {
       const reasons = f.reasons.map((r) => `${r.label} ×${r.names.length} (${r.names.join(", ")})`).join("; ");
       const detail = f.kind === "grid" ? `answer: ${f.answer}; impossible: ${f.impossible.join(", ")}` : `answer: ${f.answer}; impossible: ${f.impossible[0]}`;
-      return `- [ ] ${f.kind === "grid" ? "**Grid:** " : ""}**${f.text}** (${detail})\n  - ${reasons}`;
+      const where = f.games > 1 ? `, in ${f.games} games` : "";
+      return `- [ ] ${f.kind === "grid" ? "**Grid:** " : ""}**${f.text}** (${detail})\n  - ${reasons}${where}`;
     })
     .join("\n");
 }
 
 /** Host-only: the questions players flagged this session. */
-export function FlagReport({ state }) {
+export function FlagReport({ state, report: given, note = "Only you can see this. It covers every game in this room tonight." }) {
   const [copied, setCopied] = useState(false);
-  const report = state.flagReport;
+  const report = given || state?.flagReport;
   if (!report?.length) return null;
   const copy = async () => {
     const text = reportText(report);
@@ -106,7 +107,7 @@ export function FlagReport({ state }) {
           {copied ? "Copied" : "Copy list"}
         </button>
       </div>
-      <p className="mt-1 text-sm text-white/50">Only you can see this. It covers every game in this room tonight.</p>
+      <p className="mt-1 text-sm text-white/50">{note}</p>
       <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
         {report.map((f) => (
           <li key={f.id} className="rounded-xl bg-white/5 px-3 py-2">
@@ -116,6 +117,8 @@ export function FlagReport({ state }) {
             </div>
             <div className="text-xs text-white/50">
               Answer: {f.answer} · Impossible: {f.impossible.join(", ")}
+              {f.games > 1 && ` · in ${f.games} games`}
+              {f.lastFlagged && ` · last flagged ${new Date(f.lastFlagged).toLocaleDateString()}`}
             </div>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {f.reasons.map((r) => (

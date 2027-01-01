@@ -116,13 +116,16 @@ function cleanName(name) {
 }
 
 class Room {
-  constructor({ code, bank, onChange, timingScale = 1 }) {
+  constructor({ code, bank, onChange, onFlag, timingScale = 1 }) {
     this.code = code;
     // Secret for the host's stream view link. Only the host's snapshot carries it.
     this.streamKey = crypto.randomBytes(12).toString("base64url");
     // Questions players flagged at the reveal. Kept across Play again, so the
     // host gets the whole session's list. Key: question id.
     this.flags = new Map();
+    this.onFlag = onFlag || (() => {});
+    // Identifies this room's session in stored flags (room codes get reused).
+    this.gameId = crypto.randomUUID();
     this.bank = bank;
     this.onChange = onChange || (() => {});
     this.timings = Object.fromEntries(
@@ -345,6 +348,7 @@ class Room {
     const entry = this.flags.get(q.id);
     entry.by.set(p.id, { name: p.name, reason });
     console.log("[flag]", JSON.stringify({ room: this.code, reason, by: p.name, kind: q.kind, id: q.id, text: q.text, answer: q.answer, impossible: q.impossible }));
+    this.onFlag({ ...q, reason, gameId: this.gameId, room: this.code, playerId: p.id, playerName: p.name });
     this.changed();
     return { ok: true };
   }

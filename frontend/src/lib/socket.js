@@ -6,7 +6,7 @@ import { io } from "socket.io-client";
  *  - port 5000 on the same host when running the CRA dev server (port 3000)
  *  - otherwise the same origin (the Express server serves the built app)
  */
-function serverUrl() {
+export function serverUrl() {
   if (process.env.REACT_APP_SERVER_URL) return process.env.REACT_APP_SERVER_URL;
   const { protocol, hostname, port } = window.location;
   if (port === "3000") return `${protocol}//${hostname}:5000`;
