@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Avatar, Icon, PaceSelector, Tag } from "./common";
 import { HowToPlay, NewPlayerNudge } from "./Tutorial";
 import { openStreamView, streamUrl } from "../lib/stream";
@@ -38,26 +38,95 @@ function StreamCard({ state }) {
   );
 }
 
-function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled }) {
+/**
+ * A number setting: − and + buttons, and the number itself can be typed in
+ * (it's applied on Enter or when you click away, kept within min–max).
+ * `slider` adds a slider underneath.
+ */
+function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled, slider = false }) {
+  const [draft, setDraft] = useState(String(value));
+  const [editing, setEditing] = useState(false);
+  const cancelled = useRef(false); // Escape: leave the box without applying what was typed
+  useEffect(() => {
+    if (!editing) setDraft(String(value));
+  }, [value, editing]);
+  const commit = () => {
+    setEditing(false);
+    if (cancelled.current) {
+      cancelled.current = false;
+      return setDraft(String(value));
+    }
+    const n = Math.round(Number(draft));
+    if (draft.trim() === "" || !Number.isFinite(n)) return setDraft(String(value));
+    const clamped = Math.min(max, Math.max(min, n));
+    setDraft(String(clamped));
+    if (clamped !== value) onChange(clamped);
+  };
+  const id = `setting-${label.replace(/\W+/g, "-").toLowerCase()}`;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-3">
-      <span className="font-medium text-white/80">{label}</span>
-      <div className="flex items-center gap-2">
-        {!disabled && (
-          <button className="btn-secondary h-9 w-9 p-0" disabled={value <= min} onClick={() => onChange(value - step)} aria-label={`Less ${label}`}>
-            −
-          </button>
-        )}
-        <span className="w-16 text-center font-display text-lg tabular-nums text-neon-cyan">
-          {value}
-          {suffix}
-        </span>
-        {!disabled && (
-          <button className="btn-secondary h-9 w-9 p-0" disabled={value >= max} onClick={() => onChange(value + step)} aria-label={`More ${label}`}>
-            +
-          </button>
-        )}
+    <div className="rounded-2xl bg-white/5 px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={disabled ? undefined : id} className="font-medium text-white/80">
+          {label}
+        </label>
+        <div className="flex items-center gap-2">
+          {!disabled && (
+            <button className="btn-secondary h-9 w-9 p-0" disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))} aria-label={`Less ${label}`}>
+              −
+            </button>
+          )}
+          {disabled ? (
+            <span className="w-16 text-center font-display text-lg tabular-nums text-neon-cyan">
+              {value}
+              {suffix}
+            </span>
+          ) : (
+            <span className="flex w-16 items-center justify-center font-display text-lg text-neon-cyan">
+              <input
+                id={id}
+                type="text"
+                inputMode="numeric"
+                value={draft}
+                onFocus={(e) => {
+                  setEditing(true);
+                  e.target.select();
+                }}
+                onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+                onBlur={commit}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.target.blur();
+                  if (e.key === "Escape") {
+                    cancelled.current = true;
+                    e.target.blur();
+                  }
+                }}
+                style={{ width: `${Math.max(2, draft.length) + 0.6}ch` }}
+                className="rounded-lg bg-transparent text-center tabular-nums outline-none ring-neon-cyan/50 focus:bg-white/10 focus:ring-2"
+                aria-label={`${label} (${min} to ${max})`}
+                title={`Type a number from ${min} to ${max}`}
+              />
+              {suffix}
+            </span>
+          )}
+          {!disabled && (
+            <button className="btn-secondary h-9 w-9 p-0" disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))} aria-label={`More ${label}`}>
+              +
+            </button>
+          )}
+        </div>
       </div>
+      {slider && !disabled && (
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="mt-3 w-full accent-neon-cyan"
+          aria-label={`${label} slider`}
+        />
+      )}
     </div>
   );
 }
@@ -173,6 +242,7 @@ export default function Lobby({ state, game, me }) {
             max={lim.gridRounds[1]}
             onChange={set("gridRounds")}
             disabled={!isHost}
+            slider
           />
           <PaceSelector state={state} game={game} disabled={!isHost} />
         </div>
