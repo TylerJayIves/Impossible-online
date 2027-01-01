@@ -1123,5 +1123,19 @@
       "Sambo": "A martial art from Russia, not Japan"
     },
     "topic": "sport"
+  },
+  {
+    "lead": "Which main character in Seinfeld…",
+    "ask": "…pretends to be a marine biologist to impress a woman?",
+    "correct": "George",
+    "possible": ["Jerry", "Elaine", "Kramer"],
+    "impossible": {
+      "Niles": "From Frasier, not Seinfeld",
+      "Dwight": "From The Office, not Seinfeld",
+      "Barney": "From How I Met Your Mother, not Seinfeld",
+      "Boyle": "From Brooklyn Nine-Nine, not Seinfeld",
+      "Woody": "From Cheers, not Seinfeld"
+    },
+    "topic": "sitcoms"
   }
 ]
