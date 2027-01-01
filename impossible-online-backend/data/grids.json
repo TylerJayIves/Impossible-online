@@ -674,5 +674,33 @@
       "Ballet": "A form of dance",
       "Yoga": "An exercise practice"
     }
+  },
+  {
+    "lead": "Which French pastry…",
+    "ask": "…was created to celebrate a long-distance bicycle race?",
+    "correct": "Paris-Brest",
+    "possible": ["Éclair", "Croissant", "Mille-feuille"],
+    "impossible": {
+      "Baklava": "A pastry from Turkey and the Middle East, not France",
+      "Cannoli": "A pastry from Sicily, not France",
+      "Strudel": "A pastry from Austria, not France",
+      "Churro": "A fried pastry from Spain, not France",
+      "Pastel de nata": "A custard tart from Portugal, not France"
+    },
+    "topic": "baking"
+  },
+  {
+    "lead": "Which marsupial…",
+    "ask": "…sleeps for up to 20 hours a day?",
+    "correct": "Koala",
+    "possible": ["Quokka", "Wombat", "Opossum"],
+    "impossible": {
+      "Platypus": "An egg-laying monotreme, not a marsupial",
+      "Echidna": "An egg-laying monotreme, not a marsupial",
+      "Raccoon": "A placental mammal, not a marsupial",
+      "Armadillo": "A placental mammal, not a marsupial",
+      "Flying fox": "A fruit bat, not a marsupial"
+    },
+    "topic": "animals"
   }
 ]

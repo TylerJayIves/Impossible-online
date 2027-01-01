@@ -23,6 +23,8 @@ Every question has three answers: one **right**, one **wrong**, and one **imposs
 1. **Same family, wrong kind.** It must fit the topic well enough to be tempting. If a player laughs it off instantly, it's too far away.
    - *Rejected:* "Scooby-Doo" as a dog breed. A cartoon character is a gimmick, not a near miss. It became "Maine Coon".
    - *Rejected:* "Cyan" as a name for the Among Us traitors. It's meaningless there. It became "Werewolves".
+   - *Rejected:* "Lord Lamington" for what a lamington is coated in. He's the cake's namesake, not a coating, so there's nothing to be tempted by, and "Lord" gives it away. It became "Coconut water": the same family as the right answer (desiccated coconut), but a drink you can't coat a cake in.
+   - **Match what the question asks for.** The impossible answer must be the same kind of thing as the *answer* (here, a coating), not just something connected to the question's *subject*. Something named after the subject doesn't count.
 2. **Impossible by its nature, not by fact.** A real person for a question about a real person is just *wrong*, a second wrong answer. The impossible one must fail because of what it *is*.
 3. **People questions** need one of these:
    - **A namesake that isn't a person:** "Columbus, Ohio" for the explorer who reached the Americas in 1492.
@@ -65,6 +67,7 @@ Players spot patterns fast. If the impossible answers *look* different, the ques
 - **No shared prefix on one side:** "House Stark, House Lannister…" or "Princess Peach, Princess Zelda…" among plain names.
   - *Rejected:* "Remove the 'House' prefix on the impossible answers."
   - *Rejected:* "Get rid of the princess before all the impossible answers."
+- **No title on one answer only:** "Lord Lamington" among toppings, or "King George VI" among Prime Ministers, is spotted by its title alone. Drop it ("George VI"), or give every answer one ("Queen Elizabeth II / Queen Victoria / Queen Mary 2").
 - **The same shape of name on both sides:** don't give surnames to one group only.
   - *Rejected:* full names on the impossible tiles when the possible Friends characters were first names only.
 - **Not the only number:** if one answer is a number and the rest are words, it gives itself away.

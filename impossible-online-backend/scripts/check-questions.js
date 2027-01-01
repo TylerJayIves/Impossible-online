@@ -60,6 +60,13 @@ function formatGiveaways(out, where, possible, impossible, { kind }) {
   const theImp = impossible.filter(startsWithThe).length;
   const thePos = possible.filter(startsWithThe).length;
   // (Questions aren't checked for this: "The Moon" among planets is fine with three answers.)
+
+  // A title on the impossible side only ("Lord Lamington" among cake toppings) gives it away.
+  const TITLE = /^(lord|lady|sir|dame|king|queen|prince|princess|saint|st\.?|mr\.?|mrs\.?|ms\.?|dr\.?|captain|general|president|pope)\s/i;
+  const titled = impossible.filter((t) => TITLE.test(String(t).trim()));
+  if (kind === "question" && titled.length && !possible.some((t) => TITLE.test(String(t).trim()))) {
+    out.warnings.push(`${where}: only the impossible answer starts with a title ("${titled[0]}"), which gives it away`);
+  }
   if (kind === "grid" && theImp >= 3 && thePos === 0) out.warnings.push(`${where}: most impossible tiles start with "The" and no possible ones do`);
   if (kind === "grid" && thePos >= 3 && theImp === 0) out.warnings.push(`${where}: most possible tiles start with "The" and no impossible ones do`);
 

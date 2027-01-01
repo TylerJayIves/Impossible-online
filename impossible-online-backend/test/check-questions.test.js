@@ -91,3 +91,12 @@ test("'modern' questions need the year they were true", () => {
   assert.strictEqual(warningsFor({ questions: [q({ topic: "modern", year: 2026 })] }), "");
   assert.match(errorsFor({ questions: [q({ year: "2026" })] }), /"year" must be a whole year/);
 });
+
+test("feedback: 'Lord Lamington isn't an ingredient and it also starts with lord'", () => {
+  assert.match(
+    warningsFor({ questions: [q({ correct: "Desiccated coconut", wrong: "Hundreds and thousands", impossible: "Lord Lamington" })] }),
+    /starts with a title \("Lord Lamington"\)/
+  );
+  // A title on every side is fine, e.g. a question about kings.
+  assert.strictEqual(warningsFor({ questions: [q({ correct: "King Charles III", wrong: "King George VI", impossible: "King's Cross" })] }), "");
+});
