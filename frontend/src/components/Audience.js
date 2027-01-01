@@ -51,7 +51,7 @@ export function AudienceCards({ state, game }) {
   const champ = byId(aud.champion);
 
   return (
-    <section className="panel mb-4 border-neon-cyan/30 p-4 sm:p-5 animate-fadeIn" aria-label="Audience predictions">
+    <section className="panel border-neon-cyan/30 p-4 sm:mb-4 sm:p-5 animate-fadeIn" aria-label="Audience predictions">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-display text-lg text-neon-cyan">You're in the audience</h3>

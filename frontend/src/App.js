@@ -194,8 +194,12 @@ export default function App() {
           <Stage state={state} game={game} me={me} />
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-            <div className="min-w-0">
-              <AudienceCards state={state} game={game} />
+            {/* On phones the audience panel goes under the stage, so a knocked-out
+                player sees the question they're playing along with first. */}
+            <div className="flex min-w-0 flex-col">
+              <div className="order-last mt-4 sm:order-none sm:mt-0">
+                <AudienceCards state={state} game={game} />
+              </div>
               <div key={state.phase.split("_")[0] + (state.phase.endsWith("_intro") ? "i" : "")}>
                 <Stage state={state} game={game} me={me} />
               </div>
