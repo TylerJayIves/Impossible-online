@@ -32,7 +32,7 @@ const crypto = require("crypto");
 
 const DEFAULT_SETTINGS = {
   qualifierQuestions: 10,
-  answerTime: 15,
+  answerTime: 15, // seconds per Round 1 answer at Normal pace; hosts change it with Pace
   gridRounds: 3,
   jackpot: 10000,
   pace: 1, // multiplies every screen and answer clock (see PACES)
@@ -44,7 +44,6 @@ const PACE_NAMES = ["Normal", "Relaxed", "Slow", "Very slow"];
 
 const SETTING_LIMITS = {
   qualifierQuestions: [3, 20],
-  answerTime: [5, 30],
   gridRounds: [1, 9],
 };
 
@@ -1446,6 +1445,7 @@ class Room {
       youId: me ? me.id : null,
       settings: this.settings,
       settingLimits: SETTING_LIMITS,
+      settingDefaults: DEFAULT_SETTINGS,
       paces: PACES.map((value, i) => ({ value, name: PACE_NAMES[i] })),
       paused: !!this.paused,
       canSkip: !!me && me.id === this.hostId && this.canSkip(),

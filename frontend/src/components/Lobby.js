@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Avatar, Icon, PaceSelector, Tag } from "./common";
+import { Avatar, Icon, PaceSelector, SettingSlider, Tag } from "./common";
 import { HowToPlay, NewPlayerNudge } from "./Tutorial";
 import { openStreamView, streamUrl } from "../lib/stream";
 import { FlagReport } from "./Flag";
@@ -42,9 +42,9 @@ function StreamCard({ state }) {
 /**
  * A number setting: − and + buttons, and the number itself can be typed in
  * (it's applied on Enter or when you click away, kept within min–max).
- * `slider` adds a slider underneath.
+ * `slider` adds a slider underneath, marking `defaultValue`.
  */
-function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled, slider = false }) {
+function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disabled, slider = false, defaultValue }) {
   const [draft, setDraft] = useState(String(value));
   const [editing, setEditing] = useState(false);
   const cancelled = useRef(false); // Escape: leave the box without applying what was typed
@@ -116,18 +116,7 @@ function Stepper({ label, value, min, max, step = 1, suffix = "", onChange, disa
           )}
         </div>
       </div>
-      {slider && !disabled && (
-        <input
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="mt-3 w-full accent-neon-cyan"
-          aria-label={`${label} slider`}
-        />
-      )}
+      {slider && <SettingSlider label={label} min={min} max={max} step={step} value={value} defaultValue={defaultValue} onChange={onChange} disabled={disabled} />}
     </div>
   );
 }
@@ -225,16 +214,8 @@ export default function Lobby({ state, game, me }) {
             max={lim.qualifierQuestions[1]}
             onChange={set("qualifierQuestions")}
             disabled={!isHost}
-          />
-          <Stepper
-            label="Seconds per answer"
-            value={state.settings.answerTime}
-            min={lim.answerTime[0]}
-            max={lim.answerTime[1]}
-            step={5}
-            suffix="s"
-            onChange={set("answerTime")}
-            disabled={!isHost}
+            slider
+            defaultValue={state.settingDefaults?.qualifierQuestions}
           />
           <Stepper
             label="Grids"
@@ -244,6 +225,7 @@ export default function Lobby({ state, game, me }) {
             onChange={set("gridRounds")}
             disabled={!isHost}
             slider
+            defaultValue={state.settingDefaults?.gridRounds}
           />
           <PaceSelector state={state} game={game} disabled={!isHost} />
         </div>

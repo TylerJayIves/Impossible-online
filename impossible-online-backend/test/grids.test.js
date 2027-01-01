@@ -49,3 +49,19 @@ test("a 9-grid game plays 9 different grids", async () => {
   assert.strictEqual(new Set(grids).size, 9, "no grid repeats within a game");
   room.destroy();
 });
+
+test("Round 1's answer clock is set by Pace alone, and the lobby gets each setting's default", () => {
+  const room = new Room({ code: "TEST", bank, timingScale: 1 });
+  room.join({ token: "human-token-1", name: "Host", socketId: "s1" });
+  room.updateSettings("human-token-1", { answerTime: 29 });
+  assert.strictEqual(room.settings.answerTime, 15, "there's no separate answer-time setting to contradict Pace");
+  const view = room.viewFor("human-token-1");
+  assert.ok(!("answerTime" in view.settingLimits));
+  assert.strictEqual(view.settingDefaults.qualifierQuestions, 10);
+  assert.strictEqual(view.settingDefaults.gridRounds, 3);
+  assert.strictEqual(view.settingDefaults.pace, 1);
+  assert.strictEqual(room.answerWindow(), 15000, "15 seconds at Normal");
+  room.updateSettings("human-token-1", { pace: 2 });
+  assert.strictEqual(room.answerWindow(), 30000, "Slow doubles it to 30 seconds");
+  room.destroy();
+});

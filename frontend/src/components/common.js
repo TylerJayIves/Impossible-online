@@ -151,32 +151,88 @@ const PACE_HINTS = {
 };
 
 /** Host picks how long every screen and answer clock lasts. */
-export function PaceSelector({ state, game, disabled = false }) {
-  const current = state.settings.pace;
-  const qualifierSeconds = Math.round(state.settings.answerTime * current);
+/**
+ * A settings slider that shows where a normal game sits: a marker at the
+ * default, labels under the track (`marks`), and a Reset button once the
+ * host has moved away from it. Guests see it too, greyed out, so everyone can
+ * tell how far from a normal game the host has set things.
+ */
+export function SettingSlider({ label, min, max, step = 1, value, defaultValue, onChange, disabled, marks, resetLabel }) {
+  const pct = (v) => ((v - min) / (max - min)) * 100;
+  // Line the marker up with the slider's thumb (16px wide), which stops half a thumb from each end.
+  const at = (v) => `calc(${pct(v)}% + ${(0.5 - pct(v) / 100) * 16}px)`;
+  const moved = defaultValue !== undefined && value !== defaultValue;
   return (
-    <div className="rounded-2xl bg-white/5 px-4 py-3">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="font-medium text-white/80">Pace</span>
-        <span className="text-xs text-white/50">Qualifier answers: {qualifierSeconds}s</span>
+    <div className="mt-3">
+      <div className="relative">
+        {defaultValue !== undefined && (
+          <span className="pointer-events-none absolute top-0 h-full w-0.5 -translate-x-1/2 rounded bg-neon-gold/70" style={{ left: at(defaultValue) }} aria-hidden="true" />
+        )}
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="relative w-full accent-neon-cyan disabled:opacity-60"
+          aria-label={`${label} slider`}
+          aria-valuetext={marks?.find((m) => m.value === value)?.label}
+        />
       </div>
-      <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/30 p-1" role="radiogroup" aria-label="Pace">
-        {state.paces.map((p) => (
-          <button
-            key={p.value}
-            role="radio"
-            aria-checked={current === p.value}
-            disabled={disabled}
-            onClick={() => game.send("updateSettings", { pace: p.value })}
-            className={`rounded-lg px-1 py-2 text-xs font-bold transition sm:text-sm ${
-              current === p.value ? "bg-neon-cyan text-stage-950" : "text-white/70 hover:bg-white/10 disabled:hover:bg-transparent"
-            }`}
+      <div className="relative mt-1 h-4 text-[11px] text-white/50">
+        {(marks || [{ value: defaultValue, label: `Default ${defaultValue}` }]).map((m) => (
+          <span
+            key={m.value}
+            // Labels at the ends line up with the ends of the track, so they never spill past it.
+            className={`absolute whitespace-nowrap ${m.value === min ? "" : m.value === max ? "-translate-x-full" : "-translate-x-1/2"} ${
+              m.value === value ? "font-bold text-neon-cyan" : ""
+            } ${m.value === defaultValue ? "text-neon-gold" : ""}`}
+            style={m.value === min ? { left: 0 } : m.value === max ? { left: "100%" } : { left: at(m.value) }}
           >
-            {p.name}
-          </button>
+            {m.label}
+          </span>
         ))}
       </div>
-      <p className="mt-2 text-xs text-white/50">{PACE_HINTS[current]}</p>
+      {moved && !disabled && (
+        <div className="mt-1 text-right">
+          <button className="text-xs font-bold text-neon-gold hover:underline" onClick={() => onChange(defaultValue)}>
+            {resetLabel || `Reset to ${defaultValue}`}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Pace: one slider that stretches every clock in the game, from Normal to Very slow. */
+export function PaceSelector({ state, game, disabled = false }) {
+  const current = state.settings.pace;
+  const paces = state.paces;
+  const index = Math.max(0, paces.findIndex((p) => p.value === current));
+  const normal = paces.findIndex((p) => p.value === (state.settingDefaults?.pace ?? 1));
+  const seconds = Math.round(state.settings.answerTime * current);
+  return (
+    <div className="rounded-2xl bg-white/5 px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-white/80">Pace</span>
+        <span className="font-display text-lg text-neon-cyan">{paces[index]?.name}</span>
+      </div>
+      <SettingSlider
+        label="Pace"
+        min={0}
+        max={paces.length - 1}
+        value={index}
+        defaultValue={normal}
+        disabled={disabled}
+        onChange={(i) => game.send("updateSettings", { pace: paces[i].value })}
+        marks={paces.map((p, i) => ({ value: i, label: p.name }))}
+        resetLabel="Back to Normal"
+      />
+      <p className="mt-2 text-xs text-white/50">
+        {PACE_HINTS[current]} Round 1 answers: <b className="text-white/70">{seconds}s</b>.
+      </p>
     </div>
   );
 }
