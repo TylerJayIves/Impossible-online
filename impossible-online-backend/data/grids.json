@@ -691,9 +691,9 @@
   },
   {
     "lead": "Which marsupial…",
-    "ask": "…is native to North America?",
-    "correct": "Opossum",
-    "possible": ["Quokka", "Wombat", "Koala"],
+    "ask": "…sleeps for up to 20 hours a day?",
+    "correct": "Koala",
+    "possible": ["Quokka", "Wombat", "Opossum"],
     "impossible": {
       "Platypus": "An egg-laying monotreme, not a marsupial",
       "Echidna": "An egg-laying monotreme, not a marsupial",

@@ -307,6 +307,6 @@
   { "q": "Which mammal is famous for producing cube-shaped droppings?", "correct": "Wombat", "wrong": "Koala", "impossible": "Dung beetle", "why": "A dung beetle is an insect, not a mammal.", "topic": "animals" },
   { "q": "Which parrot from New Zealand is the only one in the world that can't fly?", "correct": "Kākāpō", "wrong": "Kea", "impossible": "Kiwi", "why": "The kiwi is a flightless New Zealand bird, but it isn't a parrot.", "topic": "animals" },
   { "q": "Which mammal has the longest pregnancy, lasting almost two years?", "correct": "Elephant", "wrong": "Blue whale", "impossible": "Frilled shark", "why": "The frilled shark may be pregnant for over three years, but it's a fish, not a mammal.", "topic": "animals" },
-  { "q": "Which African animal is the giraffe's closest living relative?", "correct": "Okapi", "wrong": "Zebra", "impossible": "Acacia", "why": "The acacia is a tree giraffes feed on, not an animal.", "topic": "animals" },
+  { "q": "Which African animal is the giraffe's closest living relative?", "correct": "Okapi", "wrong": "Zebra", "impossible": "Okavango", "why": "The Okavango is a river delta in southern Africa, not an animal.", "topic": "animals" },
   { "q": "Which animal is the longest-living vertebrate known?", "correct": "Greenland shark", "wrong": "Bowhead whale", "impossible": "Ocean quahog", "why": "The ocean quahog, a clam, can live over 500 years, but it has no backbone.", "topic": "animals", "hard": true }
 ]
