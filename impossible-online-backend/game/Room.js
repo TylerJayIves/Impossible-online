@@ -45,7 +45,7 @@ const PACE_NAMES = ["Normal", "Relaxed", "Slow", "Very slow"];
 const SETTING_LIMITS = {
   qualifierQuestions: [3, 20],
   answerTime: [5, 30],
-  gridRounds: [1, 3],
+  gridRounds: [1, 9],
 };
 
 const BASE_TIMINGS = {
