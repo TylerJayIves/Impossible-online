@@ -3,6 +3,7 @@ import { Avatar, Icon, PaceSelector, SettingSlider, Tag } from "./common";
 import { HowToPlay, NewPlayerNudge } from "./Tutorial";
 import { openStreamView, streamUrl } from "../lib/stream";
 import { FlagReport } from "./Flag";
+import CategoryPicker from "./CategoryPicker";
 
 /** Host-only: how to stream the game without showing your own answers. */
 function StreamCard({ state }) {
@@ -154,11 +155,11 @@ export default function Lobby({ state, game, me }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-5">
-      <div className="panel p-6 lg:col-span-3 animate-fadeIn">
+      <div className="panel min-w-0 p-5 sm:p-6 lg:col-span-3 animate-fadeIn">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="label">Room code</div>
-            <div className="font-display text-6xl tracking-[0.2em] text-neon-gold title-glow">{state.code}</div>
+            <div data-room-code className="font-display text-5xl tracking-[0.2em] text-neon-gold title-glow sm:text-6xl">{state.code}</div>
           </div>
           <button className="btn-secondary" onClick={copy}>
             <Icon name="link" className="h-4 w-4" />
@@ -204,9 +205,10 @@ export default function Lobby({ state, game, me }) {
         )}
       </div>
 
-      <div className="panel flex flex-col p-6 lg:col-span-2 animate-fadeIn">
+      <div className="panel flex min-w-0 flex-col p-5 sm:p-6 lg:col-span-2 animate-fadeIn">
         <h2 className="mb-3 font-display text-xl">Game settings</h2>
         <div className="space-y-2">
+          <CategoryPicker state={state} game={game} disabled={!isHost} />
           <Stepper
             label="Qualifier questions"
             value={state.settings.qualifierQuestions}
@@ -234,7 +236,13 @@ export default function Lobby({ state, game, me }) {
         <div className="mt-auto pt-6">
           {error && <p className="mb-3 text-center text-neon-red">{error}</p>}
           {isHost ? (
-            <button data-host="start" className="btn-primary w-full py-4 text-2xl animate-glow" disabled={contestants.length < 2} onClick={() => act("startGame")}>
+            <button
+              data-host="start"
+              className="btn-primary w-full py-4 text-2xl animate-glow"
+              disabled={contestants.length < 2 || state.categoryCheck?.ok === false}
+              title={state.categoryCheck?.ok === false ? state.categoryCheck.reason : undefined}
+              onClick={() => act("startGame")}
+            >
               Start the show
             </button>
           ) : (

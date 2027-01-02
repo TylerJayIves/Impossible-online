@@ -121,7 +121,7 @@ async function playGame(browser, url, gameNo, report) {
   // Lobby: host creates the room, the phones join and scroll down like a real player would.
   await host.page.fill("#name", host.name);
   await host.page.click("text=Host a new game");
-  const code = (await host.page.textContent(".font-display.text-6xl")).trim();
+  const code = (await host.page.textContent("[data-room-code]")).trim();
   for (const dev of devices.slice(1)) {
     await dev.page.fill("#name", dev.name);
     await dev.page.fill('[aria-label="Room code"]', code);
@@ -304,6 +304,9 @@ async function screenChecks(devices, phase, { check, warn, shot, tag }) {
       if (dev.role !== "phone") return;
       const y = await dev.page.evaluate(() => window.scrollY);
       check(y === 0, `${dev.label}: "${phase}" starts at the top of the page`, { quietPass: true });
+      // A page wider than the phone makes it zoom out, and taps land in the wrong place.
+      const [pageWidth, screenWidth] = await dev.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+      check(pageWidth <= screenWidth + 1, `${dev.label}: "${phase}" fits the screen's width${pageWidth > screenWidth + 1 ? ` (page is ${pageWidth}px wide)` : ""}`, { quietPass: true });
       // Every button a player can tap must not be covered by anything else.
       const problems = await dev.page.evaluate(() => {
         const out = { covered: [], offscreen: [] };

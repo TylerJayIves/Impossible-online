@@ -113,15 +113,16 @@ function Header({ state, game, me, onRules }) {
     }
   };
   return (
-    <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4">
+    <header className="relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-4">
       <Logo size="sm" />
-      <div className="flex items-center gap-2">
+      {/* On a narrow phone the buttons wrap onto a second line rather than push the page wider than the screen. */}
+      <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
         <span className="hidden rounded-full bg-white/10 px-3 py-1.5 font-display text-sm tracking-widest text-neon-gold sm:inline">{state.code}</span>
         {!game.connected && <span className="rounded-full bg-neon-red/20 px-3 py-1.5 text-sm text-neon-red animate-pulse">Reconnecting…</span>}
         {isHost && state.streamKey && (
           <button
             data-host="stream"
-            className="btn-secondary px-3 py-2 text-sm"
+            className="btn-secondary hidden px-3 py-2 text-sm sm:inline-flex"
             onClick={() => openStreamView(state)}
             aria-label="Open the stream view"
             title="Open a spoiler-free view of the game to capture in OBS"
