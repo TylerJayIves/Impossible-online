@@ -77,6 +77,16 @@ Players spot patterns fast. If the impossible answers *look* different, the ques
 - **"The" on one group only** (in grids) is a giveaway too.
 - **Similar lengths:** one very long answer among short ones stands out.
 
+## No giveaways in the question's wording
+
+The question itself can give the game away, too.
+
+- **No hints that point at the answer or rule out the wrong one.**
+  - *Rejected:* "Which band took its name, *with an odd spelling*, from a gym teacher?" The spelling hint points straight at Lynyrd Skynyrd.
+  - *Rejected:* "What is the *one-word* Latin motto of Harvard?" It rules out the wrong answer, Yale's "Lux et veritas", which was meant to be the trap.
+- **Name the kind of thing the answer is,** so the impossible answer clearly fails it.
+  - *Changed:* "Botanically speaking, which of these is a berry?" became "which of these *fruits* is a berry?", so "Rhubarb" (a leaf stalk, not a fruit) is clearly impossible, not just a wrong answer.
+
 ## Difficulty
 
 - Mark a question `"hard": true` if most casual players wouldn't know it. Round 1 gets harder as it goes (its last 40% are hard questions), and the Final and the jackpot prefer hard ones, so there should always be a good supply.

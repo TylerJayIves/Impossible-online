@@ -96,7 +96,9 @@ test("picks too thin for the settings block the start, with a reason", () => {
   room.updateSettings("host-token-1", { topics: ["crafting"], gridRounds: 1 });
   check = room.categoryCheck();
   assert.strictEqual(check.ok, false);
-  assert.match(check.reason, /5 questions, and this game needs about 21/);
+  const crafting = bank.qualifiers.filter((q) => q.topic === "crafting").length;
+  assert.ok(crafting < 21, "crafting alone is too thin for a default game");
+  assert.match(check.reason, new RegExp(`${crafting} questions, and this game needs about 21`));
   room.destroy();
 });
 
