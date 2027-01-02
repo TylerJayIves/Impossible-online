@@ -14,7 +14,7 @@ Then skim `impossible-online-backend/data/questions.json` and `grids.json` to se
 
 ## The kinds of job
 
-- **Write new questions:** in the topics you're given, how many you're asked for, with a sensible mix of ordinary and `"hard": true`. Unless you're told otherwise, about one in five should be hard. Also write grids if asked.
+- **Write new questions:** in the topics you're given, how many you're asked for, with a sensible mix of ordinary and `"hard": true`. Unless you're told otherwise, about one in five should be hard. Also write grids if asked. The audience is mainly US and UK (see "Audience" in the guide), so focus on what players there know.
 - **Fix flagged questions:** for each one, read the players' reasons and decide what's wrong:
   - **"Impossible one isn't":** the impossible answer could be right, or is just a second wrong answer. Replace it with a wrong-*kind* answer from the same family.
   - **"Too easy":** make the question harder, or mark it hard only if it genuinely is. Don't just make the wording longer.

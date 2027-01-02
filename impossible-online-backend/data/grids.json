@@ -702,5 +702,440 @@
       "Flying fox": "A fruit bat, not a marsupial"
     },
     "topic": "animals"
+  },
+  {
+    "lead": "Which member of the cat family…",
+    "ask": "…is the largest living species?",
+    "correct": "Tiger",
+    "possible": ["Lion", "Jaguar", "Snow leopard"],
+    "impossible": {
+      "Hyena": "A hyaenid, not a cat",
+      "Fossa": "A cat-like carnivore from Madagascar, not a cat",
+      "Binturong": "A viverrid, nicknamed the bearcat, but not a cat",
+      "Genet": "A spotted viverrid, not a cat",
+      "Aardwolf": "A small insect-eating hyena, not a cat"
+    },
+    "topic": "animals"
+  },
+  {
+    "lead": "Which unit used in physics…",
+    "ask": "…is a base unit of the SI system?",
+    "correct": "Kelvin",
+    "possible": ["Newton", "Joule", "Volt"],
+    "impossible": {
+      "Ammeter": "A meter for measuring current, not a unit",
+      "Barometer": "An instrument for measuring air pressure, not a unit",
+      "Torque": "A turning force, a quantity rather than a unit",
+      "Entropy": "A measure of disorder, a quantity rather than a unit",
+      "Momentum": "Mass times velocity, a quantity rather than a unit"
+    },
+    "topic": "science"
+  },
+  {
+    "lead": "Which moon in our Solar System…",
+    "ask": "…is the largest?",
+    "correct": "Ganymede",
+    "possible": ["Titan", "Callisto", "Europa"],
+    "impossible": {
+      "Ceres": "A dwarf planet in the asteroid belt, not a moon",
+      "Pluto": "A dwarf planet with moons of its own, not a moon",
+      "Eris": "A dwarf planet beyond Neptune, not a moon",
+      "Vesta": "A large asteroid, not a moon",
+      "Mercury": "A planet, though Ganymede is bigger than it"
+    },
+    "topic": "aerospace"
+  },
+  {
+    "lead": "Which university in the Ivy League…",
+    "ask": "…is in the state of Rhode Island?",
+    "correct": "Brown",
+    "possible": ["Dartmouth", "Cornell", "Yale"],
+    "impossible": {
+      "Stanford": "A Californian university, not in the Ivy League",
+      "Duke": "A North Carolina university, not in the Ivy League",
+      "Georgetown": "A Washington, D.C. university, not in the Ivy League",
+      "Vanderbilt": "A Tennessee university, not in the Ivy League",
+      "Northwestern": "An Illinois university, not in the Ivy League"
+    },
+    "topic": "education"
+  },
+  {
+    "lead": "Which prime number…",
+    "ask": "…is also in the Fibonacci sequence?",
+    "correct": "89",
+    "possible": ["97", "83", "79"],
+    "impossible": {
+      "91": "7 × 13, so not prime",
+      "87": "3 × 29, so not prime",
+      "57": "3 × 19, so not prime",
+      "51": "3 × 17, so not prime",
+      "93": "3 × 31, so not prime"
+    },
+    "topic": "nerdy"
+  },
+  {
+    "lead": "Which actor who has played the Doctor in Doctor Who…",
+    "ask": "…was the first to play the role, in 1963?",
+    "correct": "William Hartnell",
+    "possible": ["Tom Baker", "David Tennant", "Jodie Whittaker"],
+    "impossible": {
+      "Rose Tyler": "A companion played by Billie Piper, not an actor",
+      "Martha Jones": "A companion played by Freema Agyeman, not an actor",
+      "Amy Pond": "A companion played by Karen Gillan, not an actor",
+      "Clara Oswald": "A companion played by Jenna Coleman, not an actor",
+      "Donna Noble": "A companion played by Catherine Tate, not an actor"
+    },
+    "topic": "tv"
+  },
+  {
+    "lead": "Which character in Fawlty Towers…",
+    "ask": "…is played by Connie Booth, who also co-wrote the show?",
+    "correct": "Polly",
+    "possible": ["Basil", "Sybil", "Manuel"],
+    "impossible": {
+      "Baldrick": "From Blackadder, not Fawlty Towers",
+      "Rodney": "From Only Fools and Horses, not Fawlty Towers",
+      "Dougal": "From Father Ted, not Fawlty Towers",
+      "Hyacinth": "From Keeping Up Appearances, not Fawlty Towers",
+      "Moss": "From The IT Crowd, not Fawlty Towers"
+    },
+    "topic": "sitcoms"
+  },
+  {
+    "lead": "Which film that won the Oscar for Best Picture…",
+    "ask": "…was the first not in English to win it?",
+    "correct": "Parasite",
+    "possible": ["The Artist", "Casablanca", "Titanic"],
+    "impossible": {
+      "Jaws": "Nominated, but lost to One Flew Over the Cuckoo's Nest",
+      "Star Wars": "Nominated, but lost to Annie Hall",
+      "Pulp Fiction": "Nominated, but lost to Forrest Gump",
+      "Citizen Kane": "Nominated, but lost to How Green Was My Valley",
+      "Psycho": "Not even nominated for Best Picture"
+    },
+    "topic": "movies"
+  },
+  {
+    "lead": "Which song by ABBA…",
+    "ask": "…was their only number one in the USA?",
+    "correct": "Dancing Queen",
+    "possible": ["Waterloo", "Mamma Mia", "Fernando"],
+    "impossible": {
+      "Euphoria": "Loreen's Eurovision winner for Sweden, not ABBA",
+      "Puppet on a String": "Sandie Shaw's Eurovision winner, not ABBA",
+      "Hallelujah": "Milk and Honey's Eurovision winner for Israel, not ABBA",
+      "Making Your Mind Up": "Bucks Fizz's Eurovision winner, not ABBA",
+      "Volare": "Domenico Modugno's 1958 Italian hit, not ABBA"
+    },
+    "topic": "music"
+  },
+  {
+    "lead": "Which film by Studio Ghibli…",
+    "ask": "…features the Catbus?",
+    "correct": "My Neighbor Totoro",
+    "possible": ["Spirited Away", "Kiki's Delivery Service", "Howl's Moving Castle"],
+    "impossible": {
+      "Akira": "Katsuhiro Otomo's film, not Studio Ghibli",
+      "Your Name": "Makoto Shinkai's film, not Studio Ghibli",
+      "Ghost in the Shell": "Mamoru Oshii's film, not Studio Ghibli",
+      "Paprika": "Satoshi Kon's film, not Studio Ghibli",
+      "Perfect Blue": "Satoshi Kon's film, not Studio Ghibli"
+    },
+    "topic": "anime"
+  },
+  {
+    "lead": "Which Pokémon that evolves from Eevee…",
+    "ask": "…evolves when it levels up at night with high friendship?",
+    "correct": "Umbreon",
+    "possible": ["Espeon", "Leafeon", "Glaceon"],
+    "impossible": {
+      "Charmeleon": "Evolves from Charmander, not Eevee",
+      "Empoleon": "Evolves from Prinplup, not Eevee",
+      "Lumineon": "Evolves from Finneon, not Eevee",
+      "Finneon": "Doesn't evolve from any Pokémon",
+      "Hydreigon": "Evolves from Zweilous, not Eevee"
+    },
+    "topic": "video-games"
+  },
+  {
+    "lead": "Which novel by Jane Austen…",
+    "ask": "…has a heroine called Anne Elliot?",
+    "correct": "Persuasion",
+    "possible": ["Emma", "Mansfield Park", "Northanger Abbey"],
+    "impossible": {
+      "Jane Eyre": "A novel by Charlotte Brontë, not Austen",
+      "Wuthering Heights": "A novel by Emily Brontë, not Austen",
+      "Middlemarch": "A novel by George Eliot, not Austen",
+      "North and South": "A novel by Elizabeth Gaskell, not Austen",
+      "Vanity Fair": "A novel by William Makepeace Thackeray, not Austen"
+    },
+    "topic": "books"
+  },
+  {
+    "lead": "Which app owned by Meta…",
+    "ask": "…did Facebook buy in 2014 for about $19 billion?",
+    "correct": "WhatsApp",
+    "possible": ["Instagram", "Messenger", "Threads"],
+    "impossible": {
+      "Snapchat": "Made by Snap Inc., which turned down Facebook's offer",
+      "Telegram": "A messaging app run by its own company, not Meta",
+      "Signal": "A messaging app run by a non-profit, not Meta",
+      "Discord": "A chat app run by Discord Inc., not Meta",
+      "WeChat": "A Chinese messaging app owned by Tencent, not Meta"
+    },
+    "topic": "social-media"
+  },
+  {
+    "lead": "Which country that is a member of NATO…",
+    "ask": "…joined in 2024, becoming its 32nd member?",
+    "correct": "Sweden",
+    "possible": ["Finland", "North Macedonia", "Montenegro"],
+    "impossible": {
+      "Lofoten": "An island group in Norway, not a country",
+      "Jutland": "A peninsula of Denmark, not a country",
+      "Åland": "A self-governing island region of Finland",
+      "Gotland": "An island that is part of Sweden, not a country",
+      "Karelia": "A region split between Finland and Russia"
+    },
+    "topic": "modern",
+    "year": 2024
+  },
+  {
+    "lead": "Which name for a written symbol…",
+    "ask": "…is another name for the '#' sign?",
+    "correct": "Octothorpe",
+    "possible": ["Ampersand", "Pilcrow", "Interrobang"],
+    "impossible": {
+      "Serif": "The small stroke at the end of a letter",
+      "Kerning": "The spacing between pairs of letters",
+      "Leading": "The spacing between lines of text",
+      "Pica": "A unit for measuring type",
+      "Baseline": "The line that letters sit on"
+    },
+    "topic": "everyday-quirks"
+  },
+  {
+    "lead": "Which Italian pasta…",
+    "ask": "…gets its name from the Italian for 'little worms'?",
+    "correct": "Vermicelli",
+    "possible": ["Spaghetti", "Linguine", "Farfalle"],
+    "impossible": {
+      "Udon": "A Japanese wheat noodle, not Italian pasta",
+      "Ramen": "A Japanese noodle of Chinese origin, not Italian pasta",
+      "Soba": "A Japanese buckwheat noodle, not Italian pasta",
+      "Chow mein": "A Chinese stir-fried noodle dish, not Italian pasta",
+      "Pierogi": "Polish filled dumplings, not Italian pasta"
+    },
+    "topic": "food"
+  },
+  {
+    "lead": "Which flatbread…",
+    "ask": "…is made from a fermented batter of teff flour?",
+    "correct": "Injera",
+    "possible": ["Naan", "Pitta", "Lavash"],
+    "impossible": {
+      "Brioche": "A rich, risen French loaf, not a flatbread",
+      "Baguette": "A long French stick loaf, not a flatbread",
+      "Bagel": "A boiled, ring-shaped roll, not a flatbread",
+      "Challah": "A braided Jewish loaf, not a flatbread",
+      "Pumpernickel": "A dense German rye loaf, not a flatbread"
+    },
+    "topic": "baking"
+  },
+  {
+    "lead": "Which textile craft…",
+    "ask": "…is worked only by tying knots, with no needles or hooks?",
+    "correct": "Macramé",
+    "possible": ["Knitting", "Crochet", "Embroidery"],
+    "impossible": {
+      "Quilling": "Rolling strips of paper into shapes, not a textile craft",
+      "Decoupage": "Decorating with glued paper cut-outs, not a textile craft",
+      "Marquetry": "Inlaying wood veneers, not a textile craft",
+      "Origami": "Folding paper, not a textile craft",
+      "Pottery": "Shaping clay, not a textile craft"
+    },
+    "topic": "crafting"
+  },
+  {
+    "lead": "Which natural fibre…",
+    "ask": "…comes from the pods of a tropical tree and once filled life jackets?",
+    "correct": "Kapok",
+    "possible": ["Cotton", "Silk", "Jute"],
+    "impossible": {
+      "Nylon": "A synthetic fibre made from petrochemicals, not a natural one",
+      "Polyester": "A synthetic fibre, not a natural one",
+      "Acrylic": "A synthetic fibre, often used in place of wool",
+      "Lycra": "A stretchy synthetic fibre (spandex), not a natural one",
+      "Kevlar": "A synthetic fibre used in body armour, not a natural one"
+    },
+    "topic": "home-making"
+  },
+  {
+    "lead": "Which bowling game…",
+    "ask": "…takes its name from a Provençal phrase for keeping your feet planted?",
+    "correct": "Pétanque",
+    "possible": ["Bocce", "Lawn bowls", "Candlepin"],
+    "impossible": {
+      "Curling": "Stones are slid across ice, not bowled",
+      "Croquet": "Balls are hit with a mallet, not bowled",
+      "Shuffleboard": "Discs are pushed with a cue, not bowled",
+      "Snooker": "Balls are struck with a cue, not bowled",
+      "Cornhole": "Bean bags are tossed at a board, not bowled"
+    },
+    "topic": "bowling"
+  },
+  {
+    "lead": "Which country that the equator passes through…",
+    "ask": "…has the most people?",
+    "correct": "Indonesia",
+    "possible": ["Brazil", "Kenya", "Ecuador"],
+    "impossible": {
+      "Singapore": "Lies just north of the equator, not on it",
+      "Malaysia": "Lies just north of the equator, not on it",
+      "Tanzania": "Lies just south of the equator, not on it",
+      "Rwanda": "Lies just south of the equator, not on it",
+      "Nigeria": "Lies north of the equator, not on it"
+    },
+    "topic": "geography"
+  },
+  {
+    "lead": "Which of the 'New Seven Wonders of the World' chosen in 2007…",
+    "ask": "…was built most recently?",
+    "correct": "Machu Picchu",
+    "possible": ["Petra", "Chichén Itzá", "Colosseum"],
+    "impossible": {
+      "Stonehenge": "A finalist in the 2007 vote, but not one of the seven",
+      "Angkor Wat": "A finalist in the 2007 vote, but not one of the seven",
+      "Acropolis": "A finalist in the 2007 vote, but not one of the seven",
+      "Eiffel Tower": "A finalist in the 2007 vote, but not one of the seven",
+      "Hagia Sophia": "A finalist in the 2007 vote, but not one of the seven"
+    },
+    "topic": "landmarks"
+  },
+  {
+    "lead": "Which of the nine Muses of Greek myth…",
+    "ask": "…is the Muse of history?",
+    "correct": "Clio",
+    "possible": ["Calliope", "Terpsichore", "Urania"],
+    "impossible": {
+      "Clotho": "One of the three Fates, not a Muse",
+      "Atropos": "One of the three Fates, not a Muse",
+      "Alecto": "One of the Furies, not a Muse",
+      "Megaera": "One of the Furies, not a Muse",
+      "Euphrosyne": "One of the three Graces, not a Muse"
+    },
+    "topic": "greek"
+  },
+  {
+    "lead": "Which god or goddess of Norse myth…",
+    "ask": "…lost a hand to the wolf Fenrir?",
+    "correct": "Týr",
+    "possible": ["Odin", "Baldur", "Freyja"],
+    "impossible": {
+      "Perun": "A Slavic thunder god, not Norse",
+      "Ukko": "A Finnish sky and thunder god, not Norse",
+      "Lugh": "An Irish god, not Norse",
+      "Dagda": "An Irish god, not Norse",
+      "Taranis": "A Gaulish thunder god, not Norse"
+    },
+    "topic": "gods"
+  },
+  {
+    "lead": "Which of the Five Pillars of Islam…",
+    "ask": "…is giving a share of your wealth to people in need?",
+    "correct": "Zakat",
+    "possible": ["Shahada", "Salah", "Sawm"],
+    "impossible": {
+      "Ramadan": "The month of fasting, not a pillar itself",
+      "Halal": "What is permitted, such as food, not a pillar",
+      "Eid": "A festival, not one of the Five Pillars",
+      "Imam": "A prayer leader, not one of the Five Pillars",
+      "Hijra": "The Prophet's migration to Medina, not a pillar"
+    },
+    "topic": "religion"
+  },
+  {
+    "lead": "Which sign of the Western zodiac…",
+    "ask": "…is the twelfth and last?",
+    "correct": "Pisces",
+    "possible": ["Aquarius", "Aries", "Virgo"],
+    "impossible": {
+      "Andromeda": "A constellation, but not a sign of the zodiac",
+      "Cassiopeia": "A constellation, but not a sign of the zodiac",
+      "Pegasus": "A constellation, but not a sign of the zodiac",
+      "Draco": "A constellation, but not a sign of the zodiac",
+      "Hydra": "A constellation, but not a sign of the zodiac"
+    },
+    "topic": "astrology"
+  },
+  {
+    "lead": "Which famous outlaw of the American Old West…",
+    "ask": "…was shot dead by Sheriff Pat Garrett in 1881?",
+    "correct": "Billy the Kid",
+    "possible": ["Jesse James", "Butch Cassidy", "Belle Starr"],
+    "impossible": {
+      "Ned Kelly": "An Australian bushranger, not an American outlaw",
+      "Ben Hall": "An Australian bushranger, not an American outlaw",
+      "Dick Turpin": "An English highwayman, not an American outlaw",
+      "Rob Roy": "A Scottish outlaw, not an American one",
+      "Juraj Jánošík": "A Slovak highwayman, not an American outlaw"
+    },
+    "topic": "criminals"
+  },
+  {
+    "lead": "Which car maker that was founded in Italy…",
+    "ask": "…has a trident as its logo?",
+    "correct": "Maserati",
+    "possible": ["Ferrari", "Lamborghini", "Alfa Romeo"],
+    "impossible": {
+      "Volvo": "A Swedish car maker, not Italian",
+      "Dacia": "A Romanian car maker, not Italian",
+      "Peugeot": "A French car maker, not Italian",
+      "Škoda": "A Czech car maker, not Italian",
+      "Porsche": "A German car maker, not Italian"
+    },
+    "topic": "cars"
+  },
+  {
+    "lead": "Which ruler of ancient Egypt…",
+    "ask": "…was a woman who ruled as pharaoh and was often shown wearing a false beard?",
+    "correct": "Hatshepsut",
+    "possible": ["Cleopatra", "Tutankhamun", "Khufu"],
+    "impossible": {
+      "Hammurabi": "A king of Babylon, not Egypt",
+      "Nebuchadnezzar": "A king of Babylon, not Egypt",
+      "Leonidas": "A king of Sparta, not Egypt",
+      "Ashoka": "An emperor of ancient India, not Egypt",
+      "Croesus": "A king of Lydia, in what is now Turkey, not Egypt"
+    },
+    "topic": "history"
+  },
+  {
+    "lead": "Which martial art that comes from Japan…",
+    "ask": "…became an Olympic sport at the 1964 Tokyo Games?",
+    "correct": "Judo",
+    "possible": ["Kendo", "Sumo", "Aikido"],
+    "impossible": {
+      "Taekwondo": "A martial art from Korea, not Japan",
+      "Hapkido": "A martial art from Korea, not Japan",
+      "Muay Thai": "A martial art from Thailand, not Japan",
+      "Capoeira": "A martial art from Brazil, not Japan",
+      "Sambo": "A martial art from Russia, not Japan"
+    },
+    "topic": "sport"
+  },
+  {
+    "lead": "Which main character in Seinfeld…",
+    "ask": "…pretends to be a marine biologist to impress a woman?",
+    "correct": "George",
+    "possible": ["Jerry", "Elaine", "Kramer"],
+    "impossible": {
+      "Niles": "From Frasier, not Seinfeld",
+      "Dwight": "From The Office, not Seinfeld",
+      "Barney": "From How I Met Your Mother, not Seinfeld",
+      "Boyle": "From Brooklyn Nine-Nine, not Seinfeld",
+      "Woody": "From Cheers, not Seinfeld"
+    },
+    "topic": "sitcoms"
   }
 ]

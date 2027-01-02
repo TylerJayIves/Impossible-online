@@ -30,8 +30,10 @@ Every question has three answers: one **right**, one **wrong**, and one **imposs
    - **A namesake that isn't a person:** "Columbus, Ohio" for the explorer who reached the Americas in 1492.
    - **A clash with the question itself:** "Pierre Curie" for the *first woman* to win a Nobel Prize.
    - **An actor and character swap:** the actor when the question asks for the character, or the other way round.
-4. **Namesakes are good; glued-on answers aren't.** "Waterloo Station" for where Napoleon was defeated works, because it's the same name on the wrong kind of thing.
+4. **Namesakes are good; glued-on answers and tricks aren't.** "Waterloo Station" for where Napoleon was defeated works, because it's the same name on the wrong kind of thing.
    - *Rejected:* "Subreddit" when the answer is "Reddit". The right answer glued inside a word is confusing rather than impossible.
+   - **Reusing a word from the question is fine when it names a different kind of thing:** "Moby Dick" for Captain Ahab's *ship* (Moby Dick is the whale), or "Big Ben" for the *tower* (Big Ben is the bell).
+   - *Rejected:* "Spock" for what Spock smashes in Rock-Paper-Scissors-Lizard-Spock (the same throw is a tie). Repeating the question's word as a logic trick is lame, not a near miss.
 5. **No gimmicks.** No cartoon characters, memes or joke answers as shortcuts. The impossible answer should be something real, just the wrong kind.
 6. **Every impossible answer needs a "why":** one short sentence shown at the reveal, saying what it actually is. For example: "The Moon is a moon, not a planet."
 
@@ -85,7 +87,7 @@ Players spot patterns fast. If the impossible answers *look* different, the ques
 
 Tag each new question and grid with a `topic` from `impossible-online-backend/data/topics.json`, for example `"topic": "science"`. Existing questions don't have one yet; tag them when you touch them.
 
-- **Non-USA:** the group plays internationally. Spread questions across countries and cultures in every topic, rather than treating "non-USA" as a topic of its own.
+- **Audience:** players are mainly in the **US and UK**. Most questions should be about things people there know well: their TV, films, music, sport, history and places. Questions from other countries are welcome as occasional flavour, around one in five, as long as a US or UK player could still get there by thinking.
 - **`modern`:** current-ish events go stale, so give each one a `"year"`: the year it was true, like `"year": 2026`. They'll be reviewed as they age.
 - **`everyday-quirks`:** surprising trivia about ordinary things. Write it fresh; never copy questions from other games or shows.
 - **`religion`, `gods` and `criminals`:** stay respectful and factual. Ask about beliefs and stories, never mock them. With real crimes, focus on the curious story, never on victims.
