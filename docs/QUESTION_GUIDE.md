@@ -30,8 +30,10 @@ Every question has three answers: one **right**, one **wrong**, and one **imposs
    - **A namesake that isn't a person:** "Columbus, Ohio" for the explorer who reached the Americas in 1492.
    - **A clash with the question itself:** "Pierre Curie" for the *first woman* to win a Nobel Prize.
    - **An actor and character swap:** the actor when the question asks for the character, or the other way round.
-4. **Namesakes are good; glued-on answers aren't.** "Waterloo Station" for where Napoleon was defeated works, because it's the same name on the wrong kind of thing.
+4. **Namesakes are good; glued-on answers and tricks aren't.** "Waterloo Station" for where Napoleon was defeated works, because it's the same name on the wrong kind of thing.
    - *Rejected:* "Subreddit" when the answer is "Reddit". The right answer glued inside a word is confusing rather than impossible.
+   - **Reusing a word from the question is fine when it names a different kind of thing:** "Moby Dick" for Captain Ahab's *ship* (Moby Dick is the whale), or "Big Ben" for the *tower* (Big Ben is the bell).
+   - *Rejected:* "Spock" for what Spock smashes in Rock-Paper-Scissors-Lizard-Spock (the same throw is a tie). Repeating the question's word as a logic trick is lame, not a near miss.
 5. **No gimmicks.** No cartoon characters, memes or joke answers as shortcuts. The impossible answer should be something real, just the wrong kind.
 6. **Every impossible answer needs a "why":** one short sentence shown at the reveal, saying what it actually is. For example: "The Moon is a moon, not a planet."
 
