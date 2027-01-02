@@ -24,6 +24,7 @@ function loadLocal() {
     impossible: q.impossible,
     why: q.why || null,
     hard: !!q.hard,
+    topic: q.topic || "general",
   }));
 
   const grids = JSON.parse(
@@ -32,6 +33,7 @@ function loadLocal() {
     id: `local-g${i}`,
     lead: g.lead,
     ask: g.ask,
+    topic: g.topic || "general",
     tiles: [
       { text: g.correct, impossible: false, correct: true, why: null },
       ...g.possible.map((text) => ({ text, impossible: false, correct: false, why: null })),
@@ -64,6 +66,7 @@ function fromDbRows(questionRows, gridRows) {
         impossible: r.impossible_answer,
         why: r.impossible_reason || null,
         hard: !!r.hard,
+        topic: r.topic || "general",
       };
     })
     .filter((q) => q.wrong.length > 0);
@@ -82,7 +85,7 @@ function fromDbRows(questionRows, gridRows) {
           });
         }
       }
-      return { id: `db-g${r.id}`, lead: r.question, ask: r.question_reveal, tiles };
+      return { id: `db-g${r.id}`, lead: r.question, ask: r.question_reveal, tiles, topic: r.topic || "general" };
     })
     // Needs both halves of the question and exactly one correct, possible tile.
     .filter(
@@ -137,35 +140,80 @@ class QuestionBank {
   }
 
   /**
-   * Draws a question the room hasn't seen yet. `used` is a Set owned by the room.
-   * `hard`: only hard questions. `notHard`: only ordinary ones. Either falls back
-   * to any fresh question once that kind runs out.
+   * Draws a question. `used` is a Set owned by the room (every question this
+   * room has seen); `avoid` holds this game's questions, which never repeat.
+   * `hard`: hard only; `notHard`: ordinary only. `topics`: the host's topics
+   * (null for all).
+   *
+   * Preference, best first: a fresh question in the topics and of the wanted
+   * kind; fresh in the topics, any kind; one in the topics seen in an EARLIER
+   * game (the host chose few topics, so it repeats before going off-topic);
+   * and only if this game has used every question in its topics, a fresh one
+   * from any topic. The room checks before starting that its topics have
+   * enough, so the last step is a safety net for a long Final.
    */
-  drawQualifier(used, { hard = false, notHard = false } = {}) {
+  drawQualifier(used, { hard = false, notHard = false, topics = null, avoid = null } = {}) {
     const wanted = (q) => (hard ? q.hard : notHard ? !q.hard : true);
-    let pool = this.qualifiers.filter((q) => !used.has(q.id) && wanted(q));
-    if (!pool.length && (hard || notHard)) pool = this.qualifiers.filter((q) => !used.has(q.id));
+    const inTopics = (q) => !topics || topics.includes(q.topic);
+    const notThisGame = (q) => !avoid || !avoid.has(q.id);
+    const steps = [
+      (q) => inTopics(q) && !used.has(q.id) && wanted(q),
+      (q) => inTopics(q) && !used.has(q.id),
+      (q) => inTopics(q) && notThisGame(q) && wanted(q),
+      (q) => inTopics(q) && notThisGame(q),
+      (q) => !used.has(q.id) && wanted(q),
+      (q) => !used.has(q.id),
+    ];
+    let pool = [];
+    for (const step of steps) {
+      pool = this.qualifiers.filter(step);
+      if (pool.length) break;
+    }
     if (!pool.length) {
-      // Out of fresh questions: forget history and start again.
+      // Out of everything: forget history and start again.
       this.qualifiers.forEach((q) => used.delete(q.id));
-      pool = this.qualifiers.filter((q) => !hard || q.hard);
+      pool = this.qualifiers.filter((q) => notThisGame(q));
       if (!pool.length) pool = this.qualifiers;
     }
     const q = pool[Math.floor(Math.random() * pool.length)];
     used.add(q.id);
+    avoid?.add(q.id);
     return q;
   }
 
-  drawGrid(used) {
-    let pool = this.grids.filter((g) => !used.has(g.id));
+  /** Draws a grid, with the same preferences as drawQualifier. */
+  drawGrid(used, { topics = null, avoid = null } = {}) {
+    const inTopics = (g) => !topics || topics.includes(g.topic);
+    const notThisGame = (g) => !avoid || !avoid.has(g.id);
+    const steps = [(g) => inTopics(g) && !used.has(g.id), (g) => inTopics(g) && notThisGame(g), (g) => !used.has(g.id)];
+    let pool = [];
+    for (const step of steps) {
+      pool = this.grids.filter(step);
+      if (pool.length) break;
+    }
     if (!pool.length) {
       this.grids.forEach((g) => used.delete(g.id));
-      pool = this.grids;
+      pool = this.grids.filter((g) => notThisGame(g));
+      if (!pool.length) pool = this.grids;
     }
     const g = pool[Math.floor(Math.random() * pool.length)];
     used.add(g.id);
+    avoid?.add(g.id);
     return g;
   }
+
+  /** How many questions (and hard ones) and grids each topic has. */
+  topicCounts() {
+    const counts = {};
+    const of = (t) => (counts[t] = counts[t] || { questions: 0, hard: 0, grids: 0 });
+    for (const q of this.qualifiers) {
+      of(q.topic).questions++;
+      if (q.hard) of(q.topic).hard++;
+    }
+    for (const g of this.grids) of(g.topic).grids++;
+    return counts;
+  }
+
 }
 
 module.exports = { QuestionBank, fromDbRows, loadLocal };

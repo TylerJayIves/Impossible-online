@@ -10,7 +10,8 @@
       "Box out": "A basketball term, not chess",
       "Bear off": "A backgammon term, not chess",
       "En garde": "A fencing term, not chess"
-    }
+    },
+    "topic": "nerdy"
   },
   {
     "lead": "Which planet in our Solar System…",
@@ -23,7 +24,8 @@
       "Ganymede": "A moon of Jupiter",
       "Titan": "A moon of Saturn",
       "Sirius": "A star, not a planet"
-    }
+    },
+    "topic": "aerospace"
   },
   {
     "lead": "Which country that shares a land border with mainland France…",
@@ -36,7 +38,8 @@
       "Geneva": "A Swiss city on the border, not a country",
       "Alsace": "A region of France",
       "Corsica": "A French island"
-    }
+    },
+    "topic": "geography"
   },
   {
     "lead": "Which mammal…",
@@ -49,7 +52,8 @@
       "Penguin": "A bird, not a mammal",
       "Seahorse": "A fish, not a mammal",
       "Komodo dragon": "A reptile, not a mammal"
-    }
+    },
+    "topic": "animals"
   },
   {
     "lead": "Which bone in the human body…",
@@ -62,7 +66,8 @@
       "Aorta": "A blood vessel, not a bone",
       "Bicep": "A muscle, not a bone",
       "Cornea": "Part of the eye, not a bone"
-    }
+    },
+    "topic": "science"
   },
   {
     "lead": "Which play by William Shakespeare…",
@@ -75,7 +80,8 @@
       "Waiting for Godot": "A play by Samuel Beckett",
       "The Importance of Being Earnest": "A play by Oscar Wilde",
       "An Inspector Calls": "A play by J.B. Priestley"
-    }
+    },
+    "topic": "books"
   },
   {
     "lead": "Which national capital city…",
@@ -88,7 +94,8 @@
       "Tasmania": "An Australian island state, not a city",
       "Patagonia": "A region of South America, not a city",
       "Amazonas": "A Brazilian state, not a city"
-    }
+    },
+    "topic": "geography"
   },
   {
     "lead": "Which person who was a member of The Beatles…",
@@ -101,7 +108,8 @@
       "Elton John": "A solo artist",
       "David Bowie": "A solo artist",
       "Noel Gallagher": "A member of Oasis"
-    }
+    },
+    "topic": "music"
   },
   {
     "lead": "Which city that has hosted the Summer Olympics…",
@@ -114,7 +122,8 @@
       "Cairo": "Has never hosted the Olympics",
       "Toronto": "Has never hosted the Olympics",
       "Edinburgh": "Hosted the Commonwealth Games, never the Olympics"
-    }
+    },
+    "topic": "sport"
   },
   {
     "lead": "Which creature from the Harry Potter books…",
@@ -127,7 +136,8 @@
       "Toothless": "The dragon from How to Train Your Dragon",
       "Shere Khan": "The tiger from The Jungle Book",
       "Gollum": "From The Lord of the Rings"
-    }
+    },
+    "topic": "books"
   },
   {
     "lead": "Which chemical element…",
@@ -140,7 +150,8 @@
       "Brass": "An alloy of copper and zinc, not an element",
       "Water": "A compound of hydrogen and oxygen, not an element",
       "Salt": "A compound of sodium and chlorine, not an element"
-    }
+    },
+    "topic": "science"
   },
   {
     "lead": "Which programming language…",
@@ -153,7 +164,8 @@
       "Linux": "An operating system, not a language",
       "Bluetooth": "A wireless technology, not a language",
       "Excel": "Spreadsheet software, not a language"
-    }
+    },
+    "topic": "nerdy"
   },
   {
     "lead": "Which cheese…",
@@ -166,7 +178,8 @@
       "Whey": "The liquid left over from cheese-making",
       "Butter": "A dairy product, but not a cheese",
       "Yoghurt": "A dairy product, but not a cheese"
-    }
+    },
+    "topic": "food"
   },
   {
     "lead": "Which woodwind instrument…",
@@ -179,7 +192,8 @@
       "Violin": "A string instrument",
       "Piano": "A keyboard instrument",
       "Drum kit": "A percussion instrument"
-    }
+    },
+    "topic": "music"
   },
   {
     "lead": "Which place with official city status in the UK…",
@@ -192,7 +206,8 @@
       "Snowdonia": "A national park, not a city",
       "Isle of Wight": "An island county, not a city",
       "Lake District": "A national park, not a city"
-    }
+    },
+    "topic": "geography"
   },
   {
     "lead": "Which Disney animated film…",
@@ -205,7 +220,8 @@
       "Kung Fu Panda": "A DreamWorks film",
       "Spirited Away": "A Studio Ghibli film",
       "The Lego Movie": "A Warner Bros. film"
-    }
+    },
+    "topic": "movies"
   },
   {
     "lead": "Which country that is part of the United Kingdom…",
@@ -218,7 +234,8 @@
       "Jersey": "A Crown Dependency, not part of the UK",
       "Cornwall": "A county in England",
       "Ulster": "A historic province, not one of the UK's countries"
-    }
+    },
+    "topic": "geography"
   },
   {
     "lead": "Which social media app…",
@@ -231,7 +248,8 @@
       "Netflix": "A streaming app",
       "Duolingo": "A language-learning app",
       "Candy Crush": "A game"
-    }
+    },
+    "topic": "social-media"
   },
   {
     "lead": "Which Pokémon…",
@@ -244,7 +262,8 @@
       "Agumon": "A Digimon",
       "Spyro": "A dragon from the Spyro games",
       "Crash Bandicoot": "The star of his own games"
-    }
+    },
+    "topic": "video-games"
   },
   {
     "lead": "Which Marvel superhero…",
@@ -257,7 +276,8 @@
       "Wonder Woman": "A DC hero",
       "The Flash": "A DC hero",
       "Aquaman": "A DC hero"
-    }
+    },
+    "topic": "movies"
   },
   {
     "lead": "Which actor who has played James Bond…",
@@ -270,7 +290,8 @@
       "Henry Cavill": "Auditioned, but never played Bond",
       "Michael Caine": "Played spy Harry Palmer, never Bond",
       "Hugh Grant": "Never played Bond"
-    }
+    },
+    "topic": "movies"
   },
   {
     "lead": "Which member of the European Union…",
@@ -283,7 +304,8 @@
       "United Kingdom": "Left the EU in 2020",
       "Iceland": "Not an EU member",
       "Serbia": "A candidate, not a member"
-    }
+    },
+    "topic": "geography"
   },
   {
     "lead": "Which main character in Friends…",
@@ -296,7 +318,8 @@
       "Michael": "From The Office",
       "Leslie": "From Parks and Recreation",
       "Jerry": "From Seinfeld"
-    }
+    },
+    "topic": "sitcoms"
   },
   {
     "lead": "Which fruit (botanically speaking)…",
@@ -309,7 +332,8 @@
       "Broccoli": "A cluster of flower buds",
       "Lettuce": "Leaves, not a fruit",
       "Onion": "A bulb, not a fruit"
-    }
+    },
+    "topic": "food"
   },
   {
     "lead": "Which Nintendo character…",
@@ -322,7 +346,8 @@
       "Lara Croft": "From Tomb Raider",
       "Crash Bandicoot": "Originally a PlayStation character",
       "Pac-Man": "Bandai Namco's mascot"
-    }
+    },
+    "topic": "video-games"
   },
   {
     "lead": "Which of the world's oceans…",
@@ -335,7 +360,8 @@
       "Baltic": "A sea, not an ocean",
       "Caspian": "A sea (really a lake), not an ocean",
       "Coral": "A sea, not an ocean"
-    }
+    },
+    "topic": "geography"
   },
   {
     "lead": "Which famous YouTuber's real name…",
@@ -348,7 +374,8 @@
       "Reginald Dwight": "Elton John's real name; he's a singer, not a YouTuber",
       "Curtis Jackson": "50 Cent's real name; he's a rapper, not a YouTuber",
       "Dwayne Johnson": "The Rock's real name; he's an actor and wrestler, not a YouTuber"
-    }
+    },
+    "topic": "social-media"
   },
   {
     "lead": "Which chemical element…",
@@ -361,7 +388,8 @@
       "Glass": "A material made mostly from sand",
       "Air": "A mixture of gases",
       "Granite": "A rock made of several minerals"
-    }
+    },
+    "topic": "science"
   },
   {
     "lead": "Which character from The Simpsons…",
@@ -374,7 +402,8 @@
       "Eric Cartman": "From South Park",
       "SpongeBob SquarePants": "From SpongeBob SquarePants",
       "Rick Sanchez": "From Rick and Morty"
-    }
+    },
+    "topic": "sitcoms"
   },
   {
     "lead": "Which Premier League football club…",
@@ -387,7 +416,8 @@
       "Real Madrid": "A Spanish club",
       "Barcelona": "A Spanish club",
       "Bayern Munich": "A German club"
-    }
+    },
+    "topic": "sport"
   },
   {
     "lead": "Which dinosaur…",
@@ -400,7 +430,8 @@
       "Woolly mammoth": "A mammal",
       "Sabre-toothed tiger": "A mammal",
       "Megalodon": "A giant prehistoric shark"
-    }
+    },
+    "topic": "animals"
   },
   {
     "lead": "Which Star Wars character…",
@@ -413,7 +444,8 @@
       "Optimus Prime": "From Transformers",
       "E.T.": "From E.T. the Extra-Terrestrial",
       "Neo": "From The Matrix"
-    }
+    },
+    "topic": "movies"
   },
   {
     "lead": "Which Olympic sport…",
@@ -426,7 +458,8 @@
       "Formula 1": "Not an Olympic sport",
       "Bowls": "Not an Olympic sport",
       "Chess": "Not an Olympic sport"
-    }
+    },
+    "topic": "sport"
   },
   {
     "lead": "Which Taylor Swift album…",
@@ -439,7 +472,8 @@
       "Lemonade": "An album by Beyoncé",
       "Divide": "An album by Ed Sheeran",
       "Future Nostalgia": "An album by Dua Lipa"
-    }
+    },
+    "topic": "music"
   },
   {
     "lead": "Which Disney princess…",
@@ -452,7 +486,8 @@
       "Leia": "From Star Wars",
       "Zelda": "From Nintendo's Zelda games",
       "Daisy": "From Nintendo's Mario games"
-    }
+    },
+    "topic": "movies"
   },
   {
     "lead": "Which country…",
@@ -465,7 +500,8 @@
       "Alaska": "A US state",
       "Texas": "A US state",
       "Bavaria": "A German state"
-    }
+    },
+    "topic": "geography"
   },
   {
     "lead": "Which Hogwarts house…",
@@ -478,7 +514,8 @@
       "Targaryen": "A family from Game of Thrones",
       "Durmstrang": "A rival wizarding school",
       "Beauxbatons": "A rival wizarding school"
-    }
+    },
+    "topic": "books"
   },
   {
     "lead": "Which streaming service…",
@@ -491,7 +528,8 @@
       "MTV": "A TV channel",
       "Comedy Central": "A TV channel",
       "Nickelodeon": "A TV channel"
-    }
+    },
+    "topic": "tv"
   },
   {
     "lead": "Which Greek god…",
@@ -504,7 +542,8 @@
       "Ra": "An Egyptian god",
       "Anubis": "An Egyptian god",
       "Jupiter": "The Roman king of the gods, not Greek"
-    }
+    },
+    "topic": "greek"
   },
   {
     "lead": "Which Minecraft mob…",
@@ -517,7 +556,8 @@
       "Blinky": "A ghost from Pac-Man",
       "Headcrab": "An enemy from Half-Life",
       "Moblin": "An enemy from Zelda"
-    }
+    },
+    "topic": "video-games"
   },
   {
     "lead": "Which bird…",
@@ -530,7 +570,8 @@
       "Pterodactyl": "A reptile",
       "Butterfly": "An insect",
       "Flying squirrel": "A mammal that glides"
-    }
+    },
+    "topic": "animals"
   },
   {
     "lead": "Which Apple product…",
@@ -543,7 +584,8 @@
       "Kindle": "Amazon's e-reader",
       "PlayStation 5": "Sony's console",
       "Surface": "Microsoft's tablets and laptops"
-    }
+    },
+    "topic": "nerdy"
   },
   {
     "lead": "Which Grand Slam tennis tournament…",
@@ -556,7 +598,8 @@
       "ATP Finals": "The end-of-season finals, not a Grand Slam",
       "Indian Wells": "A big tournament, but not a Grand Slam",
       "Laver Cup": "A team event, not a Grand Slam"
-    }
+    },
+    "topic": "sport"
   },
   {
     "lead": "Which internet meme…",
@@ -569,7 +612,8 @@
       "Whistler's Mother": "A painting by James McNeill Whistler",
       "The Birth of Venus": "A painting by Botticelli",
       "The Last Supper": "A painting by Leonardo da Vinci"
-    }
+    },
+    "topic": "social-media"
   },
   {
     "lead": "Which Pixar film…",
@@ -582,7 +626,8 @@
       "Madagascar": "A DreamWorks film",
       "Despicable Me": "An Illumination film",
       "The Lion King": "Made by Walt Disney Animation, not Pixar"
-    }
+    },
+    "topic": "movies"
   },
   {
     "lead": "Which internet abbreviation…",
@@ -595,7 +640,8 @@
       "Caps Lock": "A keyboard key",
       "Meme": "A joke format",
       "Wi-Fi": "A wireless technology"
-    }
+    },
+    "topic": "social-media"
   },
   {
     "lead": "Which Formula 1 team…",
@@ -608,7 +654,8 @@
       "Bentley": "Has no F1 team",
       "Rolls-Royce": "Has no F1 team",
       "Tesla": "Has no F1 team"
-    }
+    },
+    "topic": "sport"
   },
   {
     "lead": "Which famous painting…",
@@ -621,7 +668,8 @@
       "David": "A sculpture by Michelangelo",
       "Angel of the North": "A steel sculpture",
       "Bayeux Tapestry": "An embroidery"
-    }
+    },
+    "topic": "general"
   },
   {
     "lead": "Which video game console…",
@@ -634,7 +682,8 @@
       "iPod": "A music player",
       "Gaming PC": "A computer",
       "Kinect": "A motion-sensing add-on"
-    }
+    },
+    "topic": "video-games"
   },
   {
     "lead": "Which famous fictional detective…",
@@ -647,7 +696,8 @@
       "Professor Moriarty": "A criminal mastermind",
       "Dracula": "A vampire",
       "Mary Poppins": "A nanny"
-    }
+    },
+    "topic": "books"
   },
   {
     "lead": "Which K-pop group…",
@@ -660,7 +710,8 @@
       "Spice Girls": "A British girl group",
       "Take That": "A British boy band",
       "ABBA": "A Swedish group"
-    }
+    },
+    "topic": "music"
   },
   {
     "lead": "Which sport…",
@@ -673,7 +724,8 @@
       "Poker": "A card game",
       "Ballet": "A form of dance",
       "Yoga": "An exercise practice"
-    }
+    },
+    "topic": "sport"
   },
   {
     "lead": "Which French pastry…",
