@@ -64,6 +64,7 @@ export default function CategoryPicker({ state, game, disabled }) {
                 <div className="flex items-center gap-2 px-2 py-1.5">
                   <button
                     data-host="category"
+                    data-category-id={c.id}
                     role="checkbox"
                     aria-checked={s === "all" ? "true" : s === "some" ? "mixed" : "false"}
                     onClick={() => setTopics(c.topics.map((t) => t.id), s !== "all")}
