@@ -36,6 +36,7 @@ const DEFAULT_SETTINGS = {
   gridRounds: 3,
   jackpot: 10000,
   pace: 1, // multiplies every screen and answer clock (see PACES)
+  topics: null, // the host's chosen topics, or null for every topic
 };
 
 // Normal, Relaxed, Slow, Very slow
@@ -65,6 +66,12 @@ const BASE_TIMINGS = {
 };
 
 const MAX_PLAYERS = 12;
+// The host picks from these categories, or from individual topics inside them.
+const CATEGORIES = require("../data/categories.json");
+const ALL_TOPICS = CATEGORIES.flatMap((c) => Object.keys(c.topics));
+// Questions a game needs beyond Round 1: about 10 for the Final, plus the jackpot.
+// The Final can run longer; if it drains the host's topics, it borrows from the rest.
+const QUESTIONS_AFTER_ROUND_1 = 11;
 const FINAL_MAX_QUESTIONS = 15; // after this, the highest score still standing wins
 const FINAL_CORRECT_POINTS = 100;
 const MAX_LIVES = 3;
@@ -134,8 +141,10 @@ class Room {
     this.players = new Map(); // token -> player
     this.hostId = null;
     this.settings = { ...DEFAULT_SETTINGS };
-    this.usedQuestions = new Set();
+    this.usedQuestions = new Set(); // every question this room has seen, across games
     this.usedGrids = new Set();
+    this.gameQuestions = new Set(); // this game's, which never repeat
+    this.gameGrids = new Set();
     this.timer = null;
     this.botTimers = [];
     this.lobbyRemovalTimers = new Map();
@@ -170,6 +179,8 @@ class Room {
     this.earlyScheduled = false;
     this.paused = false;
     this.pausedRemaining = null;
+    this.gameQuestions = new Set();
+    this.gameGrids = new Set();
     for (const p of this.players.values()) {
       Object.assign(p, Room.freshPlayerState());
       p.status = "playing";
@@ -591,6 +602,16 @@ class Room {
       this.changed();
       return { ok: true };
     }
+    if (patch.topics !== undefined) {
+      if (patch.topics === null) this.settings.topics = null;
+      else {
+        if (!Array.isArray(patch.topics)) return { error: "Pick some categories." };
+        const topics = [...new Set(patch.topics)].filter((t) => ALL_TOPICS.includes(t));
+        if (!topics.length) return { error: "Pick at least one category." };
+        // Every topic chosen means no filter at all.
+        this.settings.topics = topics.length === ALL_TOPICS.length ? null : ALL_TOPICS.filter((t) => topics.includes(t));
+      }
+    }
     for (const [key, [min, max]] of Object.entries(SETTING_LIMITS)) {
       if (patch[key] !== undefined) {
         const n = Math.round(Number(patch[key]));
@@ -641,10 +662,33 @@ class Room {
     if (this.phase !== "lobby") return { error: "The game has already started." };
     const contestants = this.list.filter((p) => p.status !== "spectator");
     if (contestants.length < 2) return { error: "You need at least 2 contestants. Add a bot to play solo!" };
+    const check = this.categoryCheck();
+    if (!check.ok) return { error: check.reason };
     this.resetGame();
     this.addFeed("Welcome to Impossible! Avoid the impossible answers…", "info");
     this.setPhase("r1_intro", this.paced("intro"), this.nextQualifier);
     return { ok: true };
+  }
+
+  /**
+   * Whether the host's topics have enough for a game with these settings.
+   * Counts every question in the topics (ones seen in earlier games can come
+   * back), against Round 1's questions plus about 11 more, and the grids.
+   */
+  categoryCheck() {
+    const needQuestions = this.settings.qualifierQuestions + QUESTIONS_AFTER_ROUND_1;
+    const needGrids = this.settings.gridRounds;
+    const counts = this.bank.topicCounts();
+    const topics = this.settings.topics || ALL_TOPICS;
+    const questions = topics.reduce((n, t) => n + (counts[t]?.questions || 0), 0);
+    const grids = topics.reduce((n, t) => n + (counts[t]?.grids || 0), 0);
+    let reason = null;
+    if (questions < needQuestions) {
+      reason = `Your categories have ${questions} questions, and this game needs about ${needQuestions}. Add a category, or choose fewer Qualifier questions.`;
+    } else if (grids < needGrids) {
+      reason = `Your categories have ${grids} grid${grids === 1 ? "" : "s"}, and this game has ${needGrids}. Add a category, or choose fewer grids.`;
+    }
+    return { ok: !reason, reason, questions, grids, needQuestions, needGrids };
   }
 
   playAgain(token) {
@@ -658,6 +702,11 @@ class Room {
   }
 
   // ───────────────────────────── multiple-choice questions ─────────────────────────────
+
+  /** Draws the next question from the host's topics, never one already asked this game. */
+  draw(kind = {}) {
+    return this.bank.drawQualifier(this.usedQuestions, { ...kind, topics: this.settings.topics, avoid: this.gameQuestions });
+  }
 
   presentQuestion(q) {
     this.question = {
@@ -859,7 +908,7 @@ class Room {
     if (this.r1Index >= this.settings.qualifierQuestions) return this.qualifierSummary();
     this.r1Index++;
     const hard = Room.qualifierIsHard(this.r1Index, this.settings.qualifierQuestions);
-    this.presentQuestion(this.bank.drawQualifier(this.usedQuestions, hard ? { hard: true } : { notHard: true }));
+    this.presentQuestion(this.draw(hard ? { hard: true } : { notHard: true }));
     for (const p of this.list) {
       p.frozen = p.status === "playing" && p.freezeNext;
       p.freezeNext = false;
@@ -944,7 +993,7 @@ class Room {
   nextGrid() {
     if (this.gridIndex >= this.settings.gridRounds) return this.gridSummary();
     this.gridIndex++;
-    const g = this.bank.drawGrid(this.usedGrids);
+    const g = this.bank.drawGrid(this.usedGrids, { topics: this.settings.topics, avoid: this.gameGrids });
     const tiles = shuffle(g.tiles);
     this.grid = {
       id: g.id,
@@ -1159,7 +1208,7 @@ class Room {
     // Questions get harder as the field thins out (or the Final drags on).
     const left = this.playing().length;
     const hard = this.finalIndex > 6 || left <= Math.max(2, Math.ceil(this.finalStartCount / 3));
-    this.presentQuestion(this.bank.drawQualifier(this.usedQuestions, { hard }));
+    this.presentQuestion(this.draw({ hard }));
     this.setPhase("final_question", this.paced("finalAnswer"), this.revealFinal);
     this.scheduleBotAnswers(this.paced("finalAnswer"));
     this.checkAllDone();
@@ -1304,7 +1353,7 @@ class Room {
     }
     this.addFeed(`${p.name} gambles for £${this.settings.jackpot.toLocaleString("en-GB")}, with the crown on the line!`, "info");
     this.addFeed("Everyone else: answer right and fast to steal the crown!", "info");
-    this.presentQuestion(this.bank.drawQualifier(this.usedQuestions, { hard: true }));
+    this.presentQuestion(this.draw({ hard: true }));
     this.setPhase("jackpot_question", this.paced("jackpotAnswer"), this.revealJackpot);
     this.scheduleBotAnswers(this.paced("jackpotAnswer"), { hard: true });
     return { ok: true };
@@ -1446,6 +1495,8 @@ class Room {
       settings: this.settings,
       settingLimits: SETTING_LIMITS,
       settingDefaults: DEFAULT_SETTINGS,
+      categories: this.phase === "lobby" ? Room.categoryList(this.bank) : null,
+      categoryCheck: this.phase === "lobby" ? this.categoryCheck() : null,
       paces: PACES.map((value, i) => ({ value, name: PACE_NAMES[i] })),
       paused: !!this.paused,
       canSkip: !!me && me.id === this.hostId && this.canSkip(),
@@ -1518,6 +1569,16 @@ class Room {
  */
 Room.prototype.viewForStream = function viewForStream() {
   return { ...this.viewFor(null), stream: true };
+};
+
+/** The categories and their topics, with how many questions and grids each topic has. */
+Room.categoryList = function categoryList(bank) {
+  const counts = bank.topicCounts();
+  return CATEGORIES.map((c) => ({
+    id: c.id,
+    name: c.name,
+    topics: Object.entries(c.topics).map(([id, name]) => ({ id, name, questions: counts[id]?.questions || 0, grids: counts[id]?.grids || 0 })),
+  }));
 };
 
 /** Checks a stream link's key, in constant time. */
