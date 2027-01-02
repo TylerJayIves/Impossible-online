@@ -5,6 +5,8 @@ const ICON_PATHS = {
   pause: "M8 5v14M16 5v14",
   play: "M7 5l12 7-12 7z",
   skip: "M5 5l10 7-10 7zM18 5v14",
+  check: "M5 12l5 5L20 7",
+  chevron: "M6 9l6 6 6-6",
   flag: "M5 21V4M5 4h11l-2 4 2 4H5",
   cast: "M3 8V6a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2h-6M3 12a8 8 0 018 8M3 16a4 4 0 014 4M3 20h.01",
   sound: "M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11",

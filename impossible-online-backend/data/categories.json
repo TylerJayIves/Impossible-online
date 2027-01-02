@@ -1,0 +1,13 @@
+[
+  { "id": "tv-film", "name": "TV & Film", "topics": { "tv": "TV", "sitcoms": "Sitcoms", "movies": "Movies", "anime": "Anime" } },
+  { "id": "music", "name": "Music", "topics": { "music": "Music" } },
+  { "id": "games-internet", "name": "Games & Internet", "topics": { "video-games": "Video games", "social-media": "Social media", "nerdy": "Nerdy stuff" } },
+  { "id": "science-nature", "name": "Science & Nature", "topics": { "science": "Science", "animals": "Animals", "aerospace": "Aerospace" } },
+  { "id": "food-home", "name": "Food & Home", "topics": { "food": "Food", "baking": "Baking", "crafting": "Crafting", "home-making": "Home making" } },
+  { "id": "sport", "name": "Sport & Cars", "topics": { "sport": "Sport", "bowling": "Bowling", "cars": "Cars" } },
+  { "id": "places", "name": "Places", "topics": { "geography": "Geography", "landmarks": "Landmarks" } },
+  { "id": "history", "name": "History & Crime", "topics": { "history": "History", "criminals": "Criminals" } },
+  { "id": "myths-beliefs", "name": "Myths & Beliefs", "topics": { "greek": "Greek", "gods": "Gods", "religion": "Religion", "astrology": "Astrology" } },
+  { "id": "books-learning", "name": "Books & Learning", "topics": { "books": "Books", "education": "Education" } },
+  { "id": "everyday", "name": "Everyday & Modern", "topics": { "everyday-quirks": "Everyday quirks", "modern": "Modern", "general": "General knowledge" } }
+]

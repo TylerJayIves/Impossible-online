@@ -9,6 +9,8 @@
  *   --headed       show the browser windows
  *   --games N      play N games in a row (default 1)
  *   --bots N       bots to add (default 2; 9 makes a full 12-player game)
+ *   --categories a,b   choose these categories in the lobby's picker (ids from
+ *                  impossible-online-backend/data/categories.json), e.g. tv-film,places
  *   --url URL      play against a running server, e.g. the live site,
  *                  instead of starting one here
  *
@@ -36,7 +38,7 @@ const path = require("path");
  * understand, so a typo like `--bot 9` can't quietly run a different test.
  */
 function readOptions(argv) {
-  const usage = "Usage: npm run playtest -- [--headed] [--games N] [--bots N] [--url URL]";
+  const usage = "Usage: npm run playtest -- [--headed] [--games N] [--bots N] [--categories a,b] [--url URL]";
   const fail = (msg) => {
     console.error(`${msg}\n${usage}`);
     process.exit(2);
@@ -46,13 +48,19 @@ function readOptions(argv) {
     if (value === undefined || !Number.isInteger(n) || n < min || n > max) fail(`--${name} needs a whole number from ${min} to ${max} (got "${value ?? ""}").`);
     return n;
   };
-  const o = { headed: false, games: 1, bots: 2, url: null };
+  const o = { headed: false, games: 1, bots: 2, url: null, categories: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--headed") o.headed = true;
     else if (a === "--games") o.games = number("games", argv[++i], 1, 20);
     else if (a === "--bots") o.bots = number("bots", argv[++i], 0, 9);
-    else if (a === "--url") {
+    else if (a === "--categories") {
+      const ids = String(argv[++i] || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const known = require(path.join(__dirname, "..", "impossible-online-backend/data/categories.json")).map((c) => c.id);
+      const bad = ids.filter((x) => !known.includes(x));
+      if (!ids.length || bad.length) fail(`--categories needs category ids from categories.json${bad.length ? ` (unknown: ${bad.join(", ")})` : ""}. Known: ${known.join(", ")}.`);
+      o.categories = ids;
+    } else if (a === "--url") {
       o.url = argv[++i];
       if (!/^https?:\/\/\S+$/.test(o.url || "")) fail(`--url needs a web address like https://example.com (got "${o.url ?? ""}").`);
     } else fail(`Unknown option "${a}".`);
@@ -121,7 +129,7 @@ async function playGame(browser, url, gameNo, report) {
   // Lobby: host creates the room, the phones join and scroll down like a real player would.
   await host.page.fill("#name", host.name);
   await host.page.click("text=Host a new game");
-  const code = (await host.page.textContent(".font-display.text-6xl")).trim();
+  const code = (await host.page.textContent("[data-room-code]")).trim();
   for (const dev of devices.slice(1)) {
     await dev.page.fill("#name", dev.name);
     await dev.page.fill('[aria-label="Room code"]', code);
@@ -130,6 +138,39 @@ async function playGame(browser, url, gameNo, report) {
     await dev.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   }
   for (let i = 0; i < BOTS; i++) await host.page.click("text=Add a bot");
+
+  // Choose categories through the real picker, as a host would.
+  if (OPTIONS.categories) {
+    const tap = async (loc) => {
+      await loc.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await loc.click();
+      await sleep(250);
+    };
+    await tap(host.page.locator("[data-host=categories]"));
+    // Tick the wanted ones first, so the last category is never unticked.
+    for (const want of [true, false]) {
+      for (const btn of await host.page.locator("[data-host=category]").all()) {
+        const id = await btn.getAttribute("data-category-id");
+        const checked = await btn.getAttribute("aria-checked");
+        if (OPTIONS.categories.includes(id) === want && (want ? checked !== "true" : checked !== "false")) await tap(btn);
+      }
+    }
+    const ticked = [];
+    for (const btn of await host.page.locator("[data-host=category]").all()) {
+      if ((await btn.getAttribute("aria-checked")) === "true") ticked.push(await btn.getAttribute("data-category-id"));
+    }
+    await tap(host.page.locator("[data-host=categories]"));
+    check(ticked.sort().join() === [...OPTIONS.categories].sort().join(), `the host chose ${OPTIONS.categories.join(", ")} in the category picker${ticked.sort().join() === [...OPTIONS.categories].sort().join() ? "" : ` (ticked: ${ticked.join(", ")})`}`);
+    const blocked = await host.page.isDisabled('[data-host="start"]');
+    if (blocked) {
+      const reason = await host.page.locator("text=/Your categories have/").first().textContent().catch(() => "no reason shown");
+      check(false, `those categories can't start a game with these settings: ${reason.trim()}`);
+      for (const dev of devices) await dev.page.context().close();
+      return ["lobby"];
+    }
+    const guestSees = await devices[1].page.locator("text=Categories").first().locator("xpath=../..").textContent();
+    check(!/All categories/.test(guestSees), "players see that the host narrowed the categories");
+  }
 
   // The host opens the stream view, as they would before going live.
   const popup = host.page.waitForEvent("popup", { timeout: 5000 }).catch(() => null);
@@ -304,6 +345,9 @@ async function screenChecks(devices, phase, { check, warn, shot, tag }) {
       if (dev.role !== "phone") return;
       const y = await dev.page.evaluate(() => window.scrollY);
       check(y === 0, `${dev.label}: "${phase}" starts at the top of the page`, { quietPass: true });
+      // A page wider than the phone makes it zoom out, and taps land in the wrong place.
+      const [pageWidth, screenWidth] = await dev.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+      check(pageWidth <= screenWidth + 1, `${dev.label}: "${phase}" fits the screen's width${pageWidth > screenWidth + 1 ? ` (page is ${pageWidth}px wide)` : ""}`, { quietPass: true });
       // Every button a player can tap must not be covered by anything else.
       const problems = await dev.page.evaluate(() => {
         const out = { covered: [], offscreen: [] };
